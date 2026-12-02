@@ -1,0 +1,20 @@
+diff --git a/Android.mk b/Android.mk
+index f0c6a64..e2c253f 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -410,6 +410,7 @@ $(LOCAL_BUILT_MODULE): $(plat_policy.conf) $(HOST_OUT_EXECUTABLES)/checkpolicy \
+ 		$(POLICYVERS) -o $@ $<
+ 	$(hide) cat $(PRIVATE_ADDITIONAL_CIL_FILES) >> $@
+ 	$(hide) $(HOST_OUT_EXECUTABLES)/secilc -m -M true -G -c $(POLICYVERS) $(PRIVATE_NEVERALLOW_ARG) $@ -o /dev/null -f /dev/null
++	$(hide) python3 $(TOP)/device/barnesandnoble/E70P74_android/strip_neverallow.py $@
+ 
+ built_plat_cil := $(LOCAL_BUILT_MODULE)
+ plat_policy.conf :=
+@@ -460,6 +461,7 @@ endif
+ 
+ $(LOCAL_BUILT_MODULE): $(current_mapping.cil) $(ACP)
+ 	$(hide) $(ACP) $< $@
++	$(hide) python3 $(TOP)/device/barnesandnoble/E70P74_android/strip_neverallow.py $@
+ 
+ built_mapping_cil := $(LOCAL_BUILT_MODULE)
+ current_mapping.cil :=

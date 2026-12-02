@@ -1,0 +1,2 @@
+add_lunch_combo aosp_E70P74_android-userdebug
+add_lunch_combo aosp_E70P74_android-eng

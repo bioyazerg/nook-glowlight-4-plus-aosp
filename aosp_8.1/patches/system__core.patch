@@ -1,0 +1,79 @@
+diff --git a/init/devices.cpp b/init/devices.cpp
+index 13cf991ca..1b1124050 100644
+--- a/init/devices.cpp
++++ b/init/devices.cpp
+@@ -334,6 +334,8 @@ std::vector<std::string> DeviceHandler::GetBlockDeviceSymlinks(const Uevent& uev
+                          << partition_name_sanitized << "'";
+         }
+         links.emplace_back(link_path + "/by-name/" + partition_name_sanitized);
++        // [E70P74-AOSP] Create /dev/block/by-name/* symlinks required by Allwinner fstab/init
++        links.emplace_back("/dev/block/by-name/" + partition_name_sanitized);
+     }
+ 
+     if (uevent.partition_num >= 0) {
+diff --git a/init/util.cpp b/init/util.cpp
+index fdcb22d1c..34c6a2c0b 100644
+--- a/init/util.cpp
++++ b/init/util.cpp
+@@ -24,6 +24,9 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/klog.h>
++#include <sys/stat.h>
++#include <sys/sysmacros.h>
+ #include <sys/socket.h>
+ #include <sys/un.h>
+ #include <time.h>
+@@ -371,9 +374,20 @@ bool expand_props(const std::string& src, std::string* dst) {
+ }
+ 
+ void panic() {
+-    LOG(ERROR) << "panic: rebooting to bootloader";
+-    // Do not queue "shutdown" trigger since we want to shutdown immediately
+-    DoReboot(ANDROID_RB_RESTART2, "reboot", "bootloader", false);
++    // [E70P74-AOSP] Persist klog to /dev/block/by-name/misc (+4096) and reboot to TWRP on init panic
++    LOG(ERROR) << "panic: dumping klog to misc and rebooting to recovery";
++    mknod("/dev/misc_dump", S_IFBLK | 0600, makedev(179, 7));
++    int fd = open("/dev/misc_dump", O_WRONLY | O_SYNC | O_CLOEXEC);
++    if (fd >= 0) {
++        char buf[131072];
++        int n = klogctl(3, buf, sizeof(buf));
++        if (n > 0) {
++            pwrite(fd, buf, n, 4096);
++        }
++        fsync(fd);
++        close(fd);
++    }
++    DoReboot(ANDROID_RB_RESTART2, "reboot", "recovery", false);
+ }
+ 
+ static std::string init_android_dt_dir() {
+diff --git a/rootdir/etc/ld.config.txt.in b/rootdir/etc/ld.config.txt.in
+index 2c73056a9..8204f6f0a 100644
+--- a/rootdir/etc/ld.config.txt.in
++++ b/rootdir/etc/ld.config.txt.in
+@@ -132,7 +132,8 @@ namespace.default.asan.search.paths = /data/asan/vendor/${LIB}/hw:/vendor/${LIB}
+ namespace.default.asan.permitted.paths = /data/asan/vendor:/vendor:/data/asan/system/${LIB}/vndk:/system/${LIB}/vndk:/data/asan/system/${LIB}/vndk-sp:/system/${LIB}/vndk-sp
+ 
+ namespace.default.links = system
+-namespace.default.link.system.shared_libs = %LLNDK_LIBRARIES%
++# [E70P74-AOSP] Expose libskia and libeffectsconfig to unversioned stock vendor HALs
++namespace.default.link.system.shared_libs = %LLNDK_LIBRARIES%:libskia.so:libeffectsconfig.so
+ 
+ ###############################################################################
+ # "system" namespace
+diff --git a/rootdir/init.rc b/rootdir/init.rc
+index 2a7333563..f7bcd00bd 100644
+--- a/rootdir/init.rc
++++ b/rootdir/init.rc
+@@ -527,6 +527,9 @@ on post-fs-data
+     # won't work.
+     # Set indication (checked by vold) that we have finished this action
+     #setprop vold.post_fs_data_done 1
++    # [E70P74-AOSP] Capture early boot dmesg/logcat to /cache for diagnostics
++    exec - root root -- /system/bin/sh -c "/system/bin/dmesg > /cache/early_dmesg.txt"
++    exec - root root -- /system/bin/sh -c "/system/bin/logcat -d -f /cache/early_logcat.txt"
+ 
+ # It is recommended to put unnecessary data/ initialization from post-fs-data
+ # to start-zygote in device's init.rc to unblock zygote start.

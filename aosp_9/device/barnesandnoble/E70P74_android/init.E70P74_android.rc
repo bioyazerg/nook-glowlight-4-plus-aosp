@@ -1,0 +1,104 @@
+on boot
+    mkdir /dev/usb-ffs 0770 shell shell
+    mkdir /dev/usb-ffs/mtp 0770 mtp mtp
+    mount functionfs mtp /dev/usb-ffs/mtp rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1
+
+on post-fs-data
+    copy /vendor/etc/wifi/wpa_supplicant.conf /data/misc/wifi/wpa_supplicant.conf
+    copy /vendor/etc/wifi/wpa_supplicant.conf /data/misc/wifi/p2p_supplicant.conf
+    chown wifi wifi /data/misc/wifi/wpa_supplicant.conf
+    chown wifi wifi /data/misc/wifi/p2p_supplicant.conf
+    chmod 0660 /data/misc/wifi/wpa_supplicant.conf
+    chmod 0660 /data/misc/wifi/p2p_supplicant.conf
+    chown wifi wifi /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state
+    chmod 0660 /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state
+    chown wifi wifi /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/scan_device
+    chmod 0660 /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/scan_device
+    write /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state 1
+    write /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/scan_device 1
+
+    # [E70P74-AOSP] Override stock /vendor/build.prop runtime/dexopt/gamma defaults
+    setprop dalvik.vm.jit.codecachesize 4096
+    setprop pm.dexopt.boot verify
+    setprop pm.dexopt.shared speed
+    setprop persist.sys.gamma_correction_enable 0
+
+    # [E70P74-AOSP] Treble Wi-Fi Supplicant 1.1 runtime directories
+    mkdir /data/vendor/wifi 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
+
+    # [E70P74-AOSP] Capacitive Home ("n") pad sensitivity & zero firmware delay
+    chown system system /sys/bus/i2c/devices/2-0043/homepad_enable
+    chown system system /sys/bus/i2c/devices/2-0043/nkey_delay_count
+    chown system system /sys/bus/i2c/devices/2-0043/homepad_sensitivity
+    write /sys/bus/i2c/devices/2-0043/homepad_enable 1
+    write /sys/bus/i2c/devices/2-0043/nkey_delay_count 0
+    write /sys/bus/i2c/devices/2-0043/homepad_sensitivity 150
+
+
+
+on property:sys.boot_completed=1
+    # --- 1. Set Governor to interactive ---
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpu1/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpu2/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpu3/cpufreq/scaling_governor interactive
+    # --- 2. Interactive governor parameters ---
+    write /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq 1008000
+    write /sys/devices/system/cpu/cpufreq/interactive/min_sample_time 80000
+    write /sys/devices/system/cpu/cpufreq/interactive/timer_rate 70000
+    write /sys/devices/system/cpu/cpufreq/interactive/go_hispeed_load 99
+    write /sys/devices/system/cpu/cpufreq/interactive/target_loads 95
+    # --- 3. Virtual memory / swappiness ---
+    write /proc/sys/vm/swappiness 100
+    # --- 4. I/O scheduler y readahead ---
+    write /sys/block/mmcblk0/queue/scheduler noop
+    write /sys/block/mmcblk0/queue/read_ahead_kb 1024
+    write /sys/block/mmcblk0/queue/iostats 0
+    # --- 5. Autohotplug tweaks
+    write /sys/kernel/autohotplug/enable 1
+    write /sys/kernel/autohotplug/polling_us 50000
+    write /sys/kernel/autohotplug/try_up_load 20
+    write /sys/kernel/autohotplug/try_down_load 10
+    write /sys/kernel/autohotplug/stable_up_us 50000
+    write /sys/kernel/autohotplug/stable_down_us 1500000
+    write /sys/kernel/autohotplug/hold_last_up_us 2000000
+    # --- 6. Waveform settings for eink
+    write /sys/class/disp/disp/waveform/wait_mode 1
+    write /sys/class/disp/disp/waveform/force_update_mode 0
+    write /sys/class/disp/disp/waveform/edma_hrtimer 6
+    # --- 7. Capacitive Home button (MSP430)
+    write /sys/bus/i2c/devices/2-0043/homepad_enable 1
+    write /sys/bus/i2c/devices/2-0043/nkey_delay_count 0
+    write /sys/bus/i2c/devices/2-0043/homepad_sensitivity 150
+
+# [E70P74-AOSP] Reload 8723ds with firmware LPS/IPS before WifiService starts
+on boot
+    exec u:r:vendor_modprobe:s0 root root -- /vendor/bin/toybox_vendor rmmod 8723ds
+    exec u:r:vendor_modprobe:s0 root root -- /vendor/bin/toybox_vendor insmod /vendor/modules/8723ds.ko ifname=wlan0 if2name=p2p0 rtw_channel_plan=0x34 rtw_power_mgnt=1 rtw_ips_mode=1 rtw_lps_level=1
+
+# [E70P74-AOSP] CPU hotplug, unused daemons, and background scan tuning
+on property:sys.boot_completed=1
+    write /sys/kernel/autohotplug/try_up_load 45
+    write /sys/kernel/autohotplug/try_down_load 20
+    write /sys/kernel/autohotplug/hold_last_up_us 500000
+    stop cameraserver
+    stop vendor.camera-provider-2-4
+    stop ril-daemon
+    exec - system system -- /system/bin/settings put global wifi_scan_always_enabled 0
+    exec - system system -- /system/bin/settings put global ble_scan_always_enabled 0
+    exec - system system -- /system/bin/settings put global wifi_sleep_policy 0
+
+# [E70P74-AOSP] Override stock Oreo wpa_supplicant@1.0 with Pie wpa_supplicant@1.1
+service wpa_supplicant /vendor/bin/hw/wpa_supplicant \
+    -O/data/vendor/wifi/wpa/sockets \
+    -I/system/etc/wifi/wpa_supplicant_overlay.conf \
+    -g@android:wpa_wlan0
+    interface android.hardware.wifi.supplicant@1.0::ISupplicant default
+    interface android.hardware.wifi.supplicant@1.1::ISupplicant default
+    socket wpa_wlan0 dgram 660 wifi wifi
+    class main
+    disabled
+    oneshot
+    override

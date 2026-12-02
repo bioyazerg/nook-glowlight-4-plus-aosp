@@ -1,0 +1,28 @@
+diff --git a/libwifi_system_iface/include/wifi_system/interface_tool.h b/libwifi_system_iface/include/wifi_system/interface_tool.h
+index 7a39bf7..7cceea8 100644
+--- a/libwifi_system_iface/include/wifi_system/interface_tool.h
++++ b/libwifi_system_iface/include/wifi_system/interface_tool.h
+@@ -37,6 +37,8 @@ class InterfaceTool {
+   // Returns true on success, false otherwise.
+   virtual bool SetUpState(const char* if_name, bool request_up);
+ 
++  virtual bool SetP2pUpState(bool up);
++
+   // A helpful alias for SetUpState() that assumes there is a single system
+   // WiFi interface.  Prefer this form if you're hardcoding "wlan0" to help us
+   // identify all the places we are hardcoding the name of the wifi interface.
+diff --git a/libwifi_system_iface/interface_tool.cpp b/libwifi_system_iface/interface_tool.cpp
+index 94c4381..4d725b3 100644
+--- a/libwifi_system_iface/interface_tool.cpp
++++ b/libwifi_system_iface/interface_tool.cpp
+@@ -101,6 +101,10 @@ bool InterfaceTool::SetUpState(const char* if_name, bool request_up) {
+   return true;
+ }
+ 
++bool InterfaceTool::SetP2pUpState(bool request_up) {
++  return SetUpState("p2p0", request_up);
++}
++
+ bool InterfaceTool::SetWifiUpState(bool request_up) {
+   return SetUpState(kWlan0InterfaceName, request_up);
+ }

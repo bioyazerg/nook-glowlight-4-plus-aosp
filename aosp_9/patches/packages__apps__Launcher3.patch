@@ -1,0 +1,57 @@
+diff --git a/src/com/android/launcher3/InvariantDeviceProfile.java b/src/com/android/launcher3/InvariantDeviceProfile.java
+index f63cce5..6a48478 100644
+--- a/src/com/android/launcher3/InvariantDeviceProfile.java
++++ b/src/com/android/launcher3/InvariantDeviceProfile.java
+@@ -171,11 +171,9 @@ public class InvariantDeviceProfile {
+         // We need to ensure that there is enough extra space in the wallpaper
+         // for the intended parallax effects
+         if (context.getResources().getConfiguration().smallestScreenWidthDp >= 720) {
+-            defaultWallpaperSize = new Point(
+-                    (int) (largeSide * wallpaperTravelToScreenWidthRatio(largeSide, smallSide)),
+-                    largeSide);
++            defaultWallpaperSize = new Point(smallSide, largeSide);
+         } else {
+-            defaultWallpaperSize = new Point(Math.max(smallSide * 2, largeSide), largeSide);
++            defaultWallpaperSize = new Point(smallSide, largeSide);
+         }
+     }
+ 
+diff --git a/src/com/android/launcher3/config/BaseFlags.java b/src/com/android/launcher3/config/BaseFlags.java
+index f4c6380..1d5d971 100644
+--- a/src/com/android/launcher3/config/BaseFlags.java
++++ b/src/com/android/launcher3/config/BaseFlags.java
+@@ -39,7 +39,7 @@ abstract class BaseFlags {
+     public static final boolean LAUNCHER3_SPRING_ICONS = true;
+ 
+     // Feature flag to enable moving the QSB on the 0th screen of the workspace.
+-    public static final boolean QSB_ON_FIRST_SCREEN = true;
++    public static final boolean QSB_ON_FIRST_SCREEN = false;
+     // When enabled the all-apps icon is not added to the hotseat.
+     public static final boolean NO_ALL_APPS_ICON = true;
+ 
+diff --git a/src/com/android/launcher3/graphics/WorkspaceAndHotseatScrim.java b/src/com/android/launcher3/graphics/WorkspaceAndHotseatScrim.java
+index bc4a06d..adea8ec 100644
+--- a/src/com/android/launcher3/graphics/WorkspaceAndHotseatScrim.java
++++ b/src/com/android/launcher3/graphics/WorkspaceAndHotseatScrim.java
+@@ -149,7 +149,7 @@ public class WorkspaceAndHotseatScrim implements
+         mMaskHeight = Utilities.pxFromDp(ALPHA_MASK_BITMAP_DP,
+                 view.getResources().getDisplayMetrics());
+ 
+-        mHasSysUiScrim = !mWallpaperColorInfo.supportsDarkText();
++        mHasSysUiScrim = false; // Disabled for E-Ink: no top/bottom wallpaper gradient
+         if (mHasSysUiScrim) {
+             mTopScrim = Themes.getAttrDrawable(view.getContext(), R.attr.workspaceStatusBarScrim);
+             mBottomMask = createDitheredAlphaMask();
+diff --git a/src/com/android/launcher3/util/WallpaperOffsetInterpolator.java b/src/com/android/launcher3/util/WallpaperOffsetInterpolator.java
+index 5c24687..5661e28 100644
+--- a/src/com/android/launcher3/util/WallpaperOffsetInterpolator.java
++++ b/src/com/android/launcher3/util/WallpaperOffsetInterpolator.java
+@@ -66,7 +66,7 @@ public class WallpaperOffsetInterpolator extends BroadcastReceiver {
+ 
+         // To match the default wallpaper behavior in the system, we default to either the left
+         // or right edge on initialization
+-        if (mLockedToDefaultPage || numScrollingPages <= 1) {
++        if (true) {
+             out[0] =  mIsRtl ? 1 : 0;
+             return;
+         }

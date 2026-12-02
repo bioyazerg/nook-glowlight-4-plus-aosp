@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [E70P74-AOSP] High-contrast flat white/black Recents styling with zero shadow/corner radius -->
+<resources>
+    <dimen name="recents_task_view_z_min">0dp</dimen>
+    <dimen name="recents_task_view_z_max">0dp</dimen>
+    <dimen name="recents_task_view_shadow_rounded_corners_radius">0dp</dimen>
+    <color name="recents_background_scrim_color">#FFFFFFFF</color>
+    <color name="recents_task_bar_default_background_color">#FFFFFFFF</color>
+    <color name="recents_task_bar_light_text_color">#FF000000</color>
+    <color name="recents_task_bar_dark_text_color">#FF000000</color>
+</resources>

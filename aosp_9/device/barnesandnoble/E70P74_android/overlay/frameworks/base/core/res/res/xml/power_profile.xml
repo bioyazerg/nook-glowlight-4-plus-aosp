@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device name="Android">
+    <item name="none">0</item>
+    <item name="screen.on">40</item>
+    <item name="screen.full">80</item>
+    <item name="bluetooth.active">10</item>
+    <item name="bluetooth.on">0.5</item>
+    <item name="bluetooth.controller.idle">0.1</item>
+    <item name="bluetooth.controller.rx">10</item>
+    <item name="bluetooth.controller.tx">15</item>
+    <item name="bluetooth.controller.voltage">3700</item>
+    <item name="wifi.on">1</item>
+    <item name="wifi.active">80</item>
+    <item name="wifi.scan">40</item>
+    <item name="wifi.controller.idle">0.5</item>
+    <item name="wifi.controller.rx">40</item>
+    <item name="wifi.controller.tx">80</item>
+    <item name="wifi.controller.voltage">3700</item>
+    <item name="modem.controller.idle">0</item>
+    <item name="modem.controller.rx">0</item>
+    <item name="modem.controller.tx">0</item>
+    <item name="modem.controller.voltage">3700</item>
+    <array name="cpu.clusters.cores">
+        <value>4</value>
+    </array>
+    <array name="cpu.core_speeds.cluster0">
+        <value>480000</value>
+        <value>720000</value>
+        <value>1008000</value>
+        <value>1200000</value>
+        <value>1512000</value>
+    </array>
+    <array name="cpu.core_power.cluster0">
+        <value>40</value>
+        <value>65</value>
+        <value>100</value>
+        <value>140</value>
+        <value>190</value>
+    </array>
+    <item name="cpu.awake">12</item>
+    <item name="cpu.idle">2</item>
+    <item name="battery.capacity">3000</item>
+</device>

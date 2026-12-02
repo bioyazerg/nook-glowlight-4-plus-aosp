@@ -1,0 +1,32 @@
+diff --git a/services/surfaceflinger/DisplayHardware/HWC2.cpp b/services/surfaceflinger/DisplayHardware/HWC2.cpp
+index 1a60c83..1f01402 100644
+--- a/services/surfaceflinger/DisplayHardware/HWC2.cpp
++++ b/services/surfaceflinger/DisplayHardware/HWC2.cpp
+@@ -599,8 +599,13 @@ Error Display::setClientTarget(uint32_t slot, const sp<GraphicBuffer>& target,
+ {
+     // TODO: Properly encode client target surface damage
+     int32_t fenceFd = acquireFence->dup();
++    std::vector<Hwc2::IComposerClient::Rect> damageRects;
++    if (target != nullptr) {
++        damageRects.push_back({0, 0, static_cast<int32_t>(target->getWidth()),
++                static_cast<int32_t>(target->getHeight())});
++    }
+     auto intError = mComposer.setClientTarget(mId, slot, target,
+-            fenceFd, dataspace, std::vector<Hwc2::IComposerClient::Rect>());
++            fenceFd, dataspace, damageRects);
+     return static_cast<Error>(intError);
+ }
+ 
+@@ -808,9 +813,9 @@ Error Layer::setSurfaceDamage(const Region& damage)
+     // We encode default full-screen damage as INVALID_RECT upstream, but as 0
+     // rects for HWC
+     Hwc2::Error intError = Hwc2::Error::NONE;
+-    if (damage.isRect() && damage.getBounds() == Rect::INVALID_RECT) {
+-        intError = mComposer.setLayerSurfaceDamage(mDisplayId,
+-                mId, std::vector<Hwc2::IComposerClient::Rect>());
++    if (damage.isEmpty() || (damage.isRect() && damage.getBounds() == Rect::INVALID_RECT)) {
++        std::vector<Hwc2::IComposerClient::Rect> fullRect = {{0, 0, 1872, 1404}};
++        intError = mComposer.setLayerSurfaceDamage(mDisplayId, mId, fullRect);
+     } else {
+         size_t rectCount = 0;
+         auto rectArray = damage.getArray(&rectCount);

@@ -1,0 +1,130 @@
+diff --git a/services/surfaceflinger/DisplayDevice.cpp b/services/surfaceflinger/DisplayDevice.cpp
+index db095a5..db8e8fb 100644
+--- a/services/surfaceflinger/DisplayDevice.cpp
++++ b/services/surfaceflinger/DisplayDevice.cpp
+@@ -364,7 +364,10 @@ status_t DisplayDevice::prepareFrame(HWComposer& hwc) {
+     return mDisplaySurface->prepareFrame(compositionType);
+ }
+ 
+-void DisplayDevice::swapBuffers(HWComposer& hwc) const {
++void DisplayDevice::swapBuffers(HWComposer& hwc, const Region& dirtyRegion) const {
++    if (mHwcDisplayId >= 0) {
++        hwc.setClientTargetDamage(mHwcDisplayId, dirtyRegion);
++    }
+     if (hwc.hasClientComposition(mHwcDisplayId) || hwc.hasFlipClientTargetRequest(mHwcDisplayId)) {
+         mSurface->swapBuffers();
+     }
+diff --git a/services/surfaceflinger/DisplayDevice.h b/services/surfaceflinger/DisplayDevice.h
+index 1262209..77c3ca9 100644
+--- a/services/surfaceflinger/DisplayDevice.h
++++ b/services/surfaceflinger/DisplayDevice.h
+@@ -169,7 +169,7 @@ public:
+                           ui::Dataspace* outDataspace, ui::ColorMode* outMode,
+                           ui::RenderIntent* outIntent) const;
+ 
+-    void swapBuffers(HWComposer& hwc) const;
++    void swapBuffers(HWComposer& hwc, const Region& dirtyRegion = Region::INVALID_REGION) const;
+ 
+     // called after h/w composer has completed its set() call
+     void onSwapBuffersCompleted() const;
+diff --git a/services/surfaceflinger/DisplayHardware/HWC2.cpp b/services/surfaceflinger/DisplayHardware/HWC2.cpp
+index 1a60c83..8622c15 100644
+--- a/services/surfaceflinger/DisplayHardware/HWC2.cpp
++++ b/services/surfaceflinger/DisplayHardware/HWC2.cpp
+@@ -594,13 +594,28 @@ Error Display::setActiveConfig(const std::shared_ptr<const Config>& config)
+     return static_cast<Error>(intError);
+ }
+ 
++void Display::setClientTargetDamage(const Region& damage)
++{
++    mClientTargetDamage = damage;
++}
++
+ Error Display::setClientTarget(uint32_t slot, const sp<GraphicBuffer>& target,
+         const sp<Fence>& acquireFence, Dataspace dataspace)
+ {
+-    // TODO: Properly encode client target surface damage
++    std::vector<Hwc2::IComposerClient::Rect> hwcRects;
++    if (!(mClientTargetDamage.isRect() &&
++            mClientTargetDamage.getBounds() == Rect::INVALID_RECT)) {
++        size_t rectCount = 0;
++        auto rectArray = mClientTargetDamage.getArray(&rectCount);
++        for (size_t rect = 0; rect < rectCount; ++rect) {
++            hwcRects.push_back({rectArray[rect].left, rectArray[rect].top,
++                    rectArray[rect].right, rectArray[rect].bottom});
++        }
++    }
++
+     int32_t fenceFd = acquireFence->dup();
+     auto intError = mComposer.setClientTarget(mId, slot, target,
+-            fenceFd, dataspace, std::vector<Hwc2::IComposerClient::Rect>());
++            fenceFd, dataspace, hwcRects);
+     return static_cast<Error>(intError);
+ }
+ 
+diff --git a/services/surfaceflinger/DisplayHardware/HWC2.h b/services/surfaceflinger/DisplayHardware/HWC2.h
+index e423167..0f1ffa3 100644
+--- a/services/surfaceflinger/DisplayHardware/HWC2.h
++++ b/services/surfaceflinger/DisplayHardware/HWC2.h
+@@ -39,6 +39,8 @@
+ 
+ #include "PowerAdvisor.h"
+ 
++#include <ui/Region.h>
++
+ namespace android {
+     class Fence;
+     class FloatRect;
+@@ -247,6 +249,10 @@ public:
+             uint32_t slot, const android::sp<android::GraphicBuffer>& target,
+             const android::sp<android::Fence>& acquireFence,
+             android::ui::Dataspace dataspace);
++    void setClientTargetDamage(const android::Region& damage);
++private:
++    android::Region mClientTargetDamage{android::Region::INVALID_REGION};
++public:
+     [[clang::warn_unused_result]] Error setColorMode(
+             android::ui::ColorMode mode,
+             android::ui::RenderIntent renderIntent);
+diff --git a/services/surfaceflinger/DisplayHardware/HWComposer.cpp b/services/surfaceflinger/DisplayHardware/HWComposer.cpp
+index 19b1501..7fd54c8 100644
+--- a/services/surfaceflinger/DisplayHardware/HWComposer.cpp
++++ b/services/surfaceflinger/DisplayHardware/HWComposer.cpp
+@@ -391,6 +391,11 @@ void HWComposer::setVsyncEnabled(int32_t displayId, HWC2::Vsync enabled) {
+     }
+ }
+ 
++void HWComposer::setClientTargetDamage(int32_t displayId, const Region& damage) {
++    RETURN_IF_INVALID_DISPLAY(displayId);
++    mDisplayData[displayId].hwcDisplay->setClientTargetDamage(damage);
++}
++
+ status_t HWComposer::setClientTarget(int32_t displayId, uint32_t slot,
+         const sp<Fence>& acquireFence, const sp<GraphicBuffer>& target,
+         ui::Dataspace dataspace) {
+diff --git a/services/surfaceflinger/DisplayHardware/HWComposer.h b/services/surfaceflinger/DisplayHardware/HWComposer.h
+index f968948..f5fb3da 100644
+--- a/services/surfaceflinger/DisplayHardware/HWComposer.h
++++ b/services/surfaceflinger/DisplayHardware/HWComposer.h
+@@ -89,6 +89,8 @@ public:
+     // Asks the HAL what it can do
+     status_t prepare(DisplayDevice& displayDevice);
+ 
++    void setClientTargetDamage(int32_t displayId, const Region& damage);
++
+     status_t setClientTarget(int32_t displayId, uint32_t slot,
+             const sp<Fence>& acquireFence,
+             const sp<GraphicBuffer>& target, ui::Dataspace dataspace);
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+index 25cb589..92841a9 100644
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -2975,7 +2975,7 @@ void SurfaceFlinger::doDisplayComposition(
+     if (!doComposeSurfaces(displayDevice)) return;
+ 
+     // swap buffers (presentation)
+-    displayDevice->swapBuffers(getHwComposer());
++    displayDevice->swapBuffers(getHwComposer(), inDirtyRegion);
+ }
+ 
+ bool SurfaceFlinger::doComposeSurfaces(const sp<const DisplayDevice>& displayDevice)

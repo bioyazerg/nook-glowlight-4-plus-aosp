@@ -1,0 +1,23 @@
+diff --git a/Android.bp b/Android.bp
+index 080b563..3aa0717 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -23,17 +23,7 @@ cc_library {
+ 
+     arch: {
+         arm: {
+-            srcs: [
+-                "Tremolo/bitwiseARM.s",
+-                "Tremolo/dpen.s",
+-                "Tremolo/floor1ARM.s",
+-                "Tremolo/mdctARM.s",
+-            ],
+-            cflags: ["-D_ARM_ASSEM_"],
+-            // Assembly code in asm_arm.h does not compile with Clang.
+-            clang_asflags: ["-no-integrated-as"],
+-
+-            instruction_set: "arm",
++            cflags: ["-DONLY_C"],
+         },
+         arm64: {
+             cflags: ["-DONLY_C"],

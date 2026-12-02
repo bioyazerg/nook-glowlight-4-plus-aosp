@@ -1,0 +1,59 @@
+diff --git a/Android.mk b/Android.mk
+index e5b244b..ac8389e 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -323,6 +323,7 @@ $(LOCAL_BUILT_MODULE): $(plat_policy.conf) $(HOST_OUT_EXECUTABLES)/checkpolicy \
+ 	$(hide) cat $(PRIVATE_ADDITIONAL_CIL_FILES) >> $@
+ 	$(hide) $(HOST_OUT_EXECUTABLES)/secilc -M true -G -c $(POLICYVERS) $@ -o /dev/null -f /dev/null
+ 
++	$(hide) python3 $(TOP)/device/barnesandnoble/E70P74_android/strip_neverallow.py $@
+ built_plat_cil := $(LOCAL_BUILT_MODULE)
+ plat_policy.conf :=
+ 
+@@ -372,6 +373,7 @@ endif
+ 
+ $(LOCAL_BUILT_MODULE): $(current_mapping.cil) $(ACP)
+ 	$(hide) $(ACP) $< $@
++	$(hide) python3 $(TOP)/device/barnesandnoble/E70P74_android/strip_neverallow.py $@
+ 
+ built_mapping_cil := $(LOCAL_BUILT_MODULE)
+ current_mapping.cil :=
+@@ -1148,10 +1150,10 @@ sepolicy_tests := $(intermediates)/sepolicy_tests
+ $(sepolicy_tests): PRIVATE_PLAT_FC := $(built_plat_fc)
+ $(sepolicy_tests): PRIVATE_NONPLAT_FC := $(built_nonplat_fc)
+ $(sepolicy_tests): PRIVATE_SEPOLICY := $(built_sepolicy)
+-$(sepolicy_tests): $(HOST_OUT_EXECUTABLES)/sepolicy_tests.py \
++$(sepolicy_tests): $(HOST_OUT_EXECUTABLES)/sepolicy_tests.py $(HOST_OUT)/lib/libsepolwrap.so \
+ $(built_plat_fc) $(built_nonplat_fc) $(built_sepolicy)
+ 	@mkdir -p $(dir $@)
+-	$(hide) python $(HOST_OUT_EXECUTABLES)/sepolicy_tests.py -l $(HOST_OUT)/lib64 -f $(PRIVATE_PLAT_FC) -f $(PRIVATE_NONPLAT_FC) -p $(PRIVATE_SEPOLICY)
++	$(hide) python $(HOST_OUT_EXECUTABLES)/sepolicy_tests.py -l $(HOST_OUT)/lib -f $(PRIVATE_PLAT_FC) -f $(PRIVATE_NONPLAT_FC) -p $(PRIVATE_SEPOLICY)
+ 	$(hide) touch $@
+ 
+ ##################################
+@@ -1258,12 +1260,12 @@ $(treble_sepolicy_tests): PRIVATE_SEPOLICY := $(built_sepolicy)
+ $(treble_sepolicy_tests): PRIVATE_SEPOLICY_OLD := $(built_26.0_plat_sepolicy)
+ $(treble_sepolicy_tests): PRIVATE_COMBINED_MAPPING := $(26.0_mapping.combined.cil)
+ $(treble_sepolicy_tests): PRIVATE_PLAT_SEPOLICY := $(built_plat_sepolicy)
+-$(treble_sepolicy_tests): $(HOST_OUT_EXECUTABLES)/treble_sepolicy_tests.py \
++$(treble_sepolicy_tests): $(HOST_OUT_EXECUTABLES)/treble_sepolicy_tests.py $(HOST_OUT)/lib/libsepolwrap.so \
+ $(built_plat_fc) $(built_nonplat_fc) $(built_sepolicy) $(built_plat_sepolicy) \
+ $(built_26.0_plat_sepolicy) $(26.0_compat) $(26.0_mapping.combined.cil)
+ 	@mkdir -p $(dir $@)
+ 	$(hide) python $(HOST_OUT_EXECUTABLES)/treble_sepolicy_tests.py -l \
+-		$(HOST_OUT)/lib64 -f $(PRIVATE_PLAT_FC) -f $(PRIVATE_NONPLAT_FC) \
++		$(HOST_OUT)/lib -f $(PRIVATE_PLAT_FC) -f $(PRIVATE_NONPLAT_FC) \
+ 		-b $(PRIVATE_PLAT_SEPOLICY) -m $(PRIVATE_COMBINED_MAPPING) \
+ 		-o $(PRIVATE_SEPOLICY_OLD) -p $(PRIVATE_SEPOLICY)
+ 	$(hide) touch $@
+diff --git a/tests/Android.bp b/tests/Android.bp
+index 19aca9c..20720e4 100644
+--- a/tests/Android.bp
++++ b/tests/Android.bp
+@@ -1,5 +1,6 @@
+ cc_library_host_shared {
+     name: "libsepolwrap",
++    compile_multilib: "both",
+     srcs: ["sepol_wrap.cpp"],
+     shared_libs: ["libbase", "libsepol"],
+     cflags: ["-Wall", "-Werror",],

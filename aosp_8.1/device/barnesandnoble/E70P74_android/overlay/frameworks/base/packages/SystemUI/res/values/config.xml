@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [E70P74-AOSP] Hide lock screen camera affordance icon on E-Ink keyguard -->
+<resources>
+    <bool name="config_keyguardShowCameraAffordance">false</bool>
+</resources>

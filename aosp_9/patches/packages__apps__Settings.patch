@@ -1,0 +1,538 @@
+diff --git a/res/values-es/strings.xml b/res/values-es/strings.xml
+index 7482c98..29bbbc4 100644
+--- a/res/values-es/strings.xml
++++ b/res/values-es/strings.xml
+@@ -4152,4 +4152,6 @@
+     <string name="pref_title_network_details" msgid="7186418845727358964">"Detalles de la red"</string>
+     <string name="about_phone_device_name_warning" msgid="8885670415541365348">"Las aplicaciones de tu teléfono pueden ver el nombre de tu dispositivo. También es posible que lo vean otros usuarios si lo conectas con dispositivos Bluetooth o configuras un punto de acceso Wi‑Fi."</string>
+     <string name="devices_title" msgid="7701726109334110391">"Dispositivos"</string>
++    <string name="navigation_bar_title">Barra de navegación</string>
++    <string name="navigation_bar_summary">Mostrar botones virtuales de Atrás, Inicio y Recientes</string>
+ </resources>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index fb5f395..83fc463 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -2614,6 +2614,17 @@
+     <!-- Sound & display settings screen, setting option summary to change screen timeout -->
+     <string name="screen_timeout_summary">After <xliff:g id="timeout_description">%1$s</xliff:g> of inactivity</string>
+     <!-- Wallpaper settings title [CHAR LIMIT=30] -->
++    <string name="between_page_suspend_title">Between-page deep sleep</string>
++    <string-array name="between_page_suspend_entries">
++        <item>Off</item>
++        <item>Reading apps only (keep screen on)</item>
++        <item>All apps</item>
++    </string-array>
++    <string-array name="between_page_suspend_values" translatable="false">
++        <item>0</item>
++        <item>1</item>
++        <item>2</item>
++    </string-array>
+     <string name="wallpaper_settings_title">Wallpaper</string>
+     <!-- Wallpaper settings summary when default wallpaper is used [CHAR LIMIT=NONE] -->
+     <string name="wallpaper_settings_summary_default">Default</string>
+@@ -10085,4 +10096,6 @@
+ 
+     <!-- Title for Connected device shortcut [CHAR LIMIT=30] -->
+     <string name="devices_title">Devices</string>
++    <string name="navigation_bar_title">Navigation bar</string>
++    <string name="navigation_bar_summary">Show on-screen Back, Home, and Recents buttons</string>
+ </resources>
+diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
+index c75b90c..ff5e1dd 100644
+--- a/res/xml/display_settings.xml
++++ b/res/xml/display_settings.xml
+@@ -39,6 +39,12 @@
+         settings:widgetLayout="@null"
+         settings:keywords="@string/keywords_display_night_display" />
+ 
++    <PreferenceScreen
++        android:key="eink_display_settings"
++        android:title="@string/eink_display_settings_title"
++        android:summary="@string/eink_display_settings_summary"
++        android:fragment="com.android.settings.display.EinkDisplaySettings" />
++
+     <Preference
+         android:key="auto_brightness_entry"
+         android:title="@string/auto_brightness_title"
+@@ -71,6 +77,11 @@
+         settings:keywords="@string/keywords_auto_rotate"
+         settings:controller="com.android.settings.display.AutoRotatePreferenceController"/>
+ 
++    <SwitchPreference
++        android:key="navigation_bar"
++        android:title="@string/navigation_bar_title"
++        android:summary="@string/navigation_bar_summary" />
++
+     <Preference
+         android:key="color_mode"
+         android:title="@string/color_mode_title"
+diff --git a/res/xml/eink_display_settings.xml b/res/xml/eink_display_settings.xml
+new file mode 100644
+index 0000000..fe97d95
+--- /dev/null
++++ b/res/xml/eink_display_settings.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
++    android:key="eink_display_settings_screen"
++    android:title="@string/eink_display_settings_title">
++
++    <com.android.settings.widget.SeekBarPreference
++        android:key="eink_contrast_gamma"
++        android:title="@string/eink_contrast_title"
++        android:summary="@string/eink_contrast_summary" />
++
++    <com.android.settings.widget.SeekBarPreference
++        android:key="eink_dither_threshold"
++        android:title="@string/eink_dither_title"
++        android:summary="@string/eink_dither_summary" />
++
++    <ListPreference
++        android:key="between_page_suspend"
++        android:title="@string/between_page_suspend_title"
++        android:summary="@string/summary_placeholder"
++        android:entries="@array/between_page_suspend_entries"
++        android:entryValues="@array/between_page_suspend_values" />
++
++    <EditTextPreference
++        android:key="between_page_suspend_delay"
++        android:title="@string/between_page_suspend_delay_title"
++        android:dialogTitle="@string/between_page_suspend_delay_dialog_title"
++        android:inputType="number"
++        android:maxLength="3"
++        android:selectAllOnFocus="true" />
++
++    <Preference
++        android:key="eink_reset_defaults"
++        android:title="@string/eink_reset_title"
++        android:summary="@string/eink_reset_summary" />
++</PreferenceScreen>
+diff --git a/src/com/android/settings/DisplaySettings.java b/src/com/android/settings/DisplaySettings.java
+index fef56ad..ed8ce45 100644
+--- a/src/com/android/settings/DisplaySettings.java
++++ b/src/com/android/settings/DisplaySettings.java
+@@ -23,6 +23,7 @@ import com.android.internal.hardware.AmbientDisplayConfiguration;
+ import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
+ import com.android.settings.dashboard.DashboardFragment;
+ import com.android.settings.display.AmbientDisplayPreferenceController;
++import com.android.settings.display.NavigationBarPreferenceController;
+ import com.android.settings.display.BrightnessLevelPreferenceController;
+ import com.android.settings.display.CameraGesturePreferenceController;
+ import com.android.settings.display.ColorModePreferenceController;
+@@ -82,6 +83,7 @@ public class DisplaySettings extends DashboardFragment {
+     private static List<AbstractPreferenceController> buildPreferenceControllers(
+             Context context, Lifecycle lifecycle) {
+         final List<AbstractPreferenceController> controllers = new ArrayList<>();
++        controllers.add(new NavigationBarPreferenceController(context));
+         controllers.add(new CameraGesturePreferenceController(context));
+         controllers.add(new LiftToWakePreferenceController(context));
+         controllers.add(new NightDisplayPreferenceController(context));
+diff --git a/src/com/android/settings/display/BetweenPageSuspendDelayPreferenceController.java b/src/com/android/settings/display/BetweenPageSuspendDelayPreferenceController.java
+new file mode 100644
+index 0000000..54a5883
+--- /dev/null
++++ b/src/com/android/settings/display/BetweenPageSuspendDelayPreferenceController.java
+@@ -0,0 +1,68 @@
++package com.android.settings.display;
++
++import android.content.Context;
++import android.provider.Settings;
++import android.support.v7.preference.EditTextPreference;
++import android.support.v7.preference.Preference;
++
++import com.android.settings.R;
++import com.android.settings.core.PreferenceControllerMixin;
++import com.android.settingslib.core.AbstractPreferenceController;
++
++public class BetweenPageSuspendDelayPreferenceController extends AbstractPreferenceController
++        implements PreferenceControllerMixin, Preference.OnPreferenceChangeListener {
++
++    private static final String KEY_DELAY = "between_page_suspend_delay";
++    private static final String SETTING_KEY_DELAY = "between_page_suspend_delay";
++    private static final String SETTING_KEY_MODE = "between_page_suspend_mode";
++    private static final int DEFAULT_DELAY_SEC = 8;
++    private static final int MIN_DELAY_SEC = 5;
++    private static final int MAX_DELAY_SEC = 600;
++
++    public BetweenPageSuspendDelayPreferenceController(Context context) {
++        super(context);
++    }
++
++    @Override
++    public String getPreferenceKey() {
++        return KEY_DELAY;
++    }
++
++    @Override
++    public boolean isAvailable() {
++        return true;
++    }
++
++    @Override
++    public void updateState(Preference preference) {
++        int mode = Settings.System.getInt(
++                mContext.getContentResolver(), SETTING_KEY_MODE, 1);
++        int delaySec = clamp(Settings.System.getInt(
++                mContext.getContentResolver(), SETTING_KEY_DELAY, DEFAULT_DELAY_SEC));
++
++        preference.setEnabled(mode != 0);
++        preference.setSummary(mContext.getString(
++                R.string.between_page_suspend_delay_summary, delaySec));
++        if (preference instanceof EditTextPreference) {
++            ((EditTextPreference) preference).setText(String.valueOf(delaySec));
++        }
++    }
++
++    @Override
++    public boolean onPreferenceChange(Preference preference, Object newValue) {
++        int parsed;
++        try {
++            parsed = Integer.parseInt(String.valueOf(newValue).trim());
++        } catch (NumberFormatException e) {
++            return false;
++        }
++        int clamped = clamp(parsed);
++        Settings.System.putInt(mContext.getContentResolver(), SETTING_KEY_DELAY, clamped);
++        updateState(preference);
++        return false; // updateState already wrote the clamped text
++    }
++
++    private static int clamp(int sec) {
++        return Math.max(MIN_DELAY_SEC, Math.min(MAX_DELAY_SEC, sec));
++    }
++}
+diff --git a/src/com/android/settings/display/BetweenPageSuspendPreferenceController.java b/src/com/android/settings/display/BetweenPageSuspendPreferenceController.java
+new file mode 100644
+index 0000000..cd6883e
+--- /dev/null
++++ b/src/com/android/settings/display/BetweenPageSuspendPreferenceController.java
+@@ -0,0 +1,68 @@
++package com.android.settings.display;
++
++import android.content.Context;
++import android.provider.Settings;
++import android.support.v7.preference.ListPreference;
++import android.support.v7.preference.Preference;
++
++import com.android.settings.core.PreferenceControllerMixin;
++import com.android.settingslib.core.AbstractPreferenceController;
++
++public class BetweenPageSuspendPreferenceController extends AbstractPreferenceController
++        implements PreferenceControllerMixin, Preference.OnPreferenceChangeListener {
++
++    private static final String KEY_BETWEEN_PAGE_SUSPEND = "between_page_suspend";
++    private static final String SETTING_KEY = "between_page_suspend_mode";
++    private static final int DEFAULT_MODE = 1;
++
++    private final Runnable mOnModeChanged;
++
++    public BetweenPageSuspendPreferenceController(Context context) {
++        this(context, null);
++    }
++
++    public BetweenPageSuspendPreferenceController(Context context, Runnable onModeChanged) {
++        super(context);
++        mOnModeChanged = onModeChanged;
++    }
++
++    @Override
++    public String getPreferenceKey() {
++        return KEY_BETWEEN_PAGE_SUSPEND;
++    }
++
++    @Override
++    public boolean isAvailable() {
++        return true;
++    }
++
++    @Override
++    public void updateState(Preference preference) {
++        ListPreference listPref = (ListPreference) preference;
++        int mode = Settings.System.getInt(
++                mContext.getContentResolver(), SETTING_KEY, DEFAULT_MODE);
++        String value = String.valueOf(mode);
++        listPref.setValue(value);
++        updateSummary(listPref, value);
++    }
++
++    @Override
++    public boolean onPreferenceChange(Preference preference, Object newValue) {
++        String value = (String) newValue;
++        int mode = Integer.parseInt(value);
++        Settings.System.putInt(mContext.getContentResolver(), SETTING_KEY, mode);
++        updateSummary((ListPreference) preference, value);
++        if (mOnModeChanged != null) {
++            mOnModeChanged.run();
++        }
++        return true;
++    }
++
++    private void updateSummary(ListPreference listPref, String value) {
++        int index = listPref.findIndexOfValue(value);
++        CharSequence[] entries = listPref.getEntries();
++        if (index >= 0 && entries != null && index < entries.length) {
++            listPref.setSummary(entries[index]);
++        }
++    }
++}
+diff --git a/src/com/android/settings/display/EinkDisplaySettings.java b/src/com/android/settings/display/EinkDisplaySettings.java
+new file mode 100644
+index 0000000..60be47d
+--- /dev/null
++++ b/src/com/android/settings/display/EinkDisplaySettings.java
+@@ -0,0 +1,157 @@
++package com.android.settings.display;
++
++import android.content.Context;
++import android.content.Intent;
++import android.os.Bundle;
++import android.os.SystemProperties;
++import android.provider.Settings;
++import android.support.v7.preference.Preference;
++
++import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
++import com.android.settings.R;
++import com.android.settings.dashboard.DashboardFragment;
++import com.android.settings.widget.SeekBarPreference;
++import com.android.settingslib.core.AbstractPreferenceController;
++
++import java.util.ArrayList;
++import java.util.List;
++
++public class EinkDisplaySettings extends DashboardFragment
++        implements Preference.OnPreferenceChangeListener {
++
++    private static final String TAG = "EinkDisplaySettings";
++    private static final String KEY_GAMMA = "eink_contrast_gamma";
++    private static final String KEY_THRESH = "eink_dither_threshold";
++    private static final String KEY_RESET = "eink_reset_defaults";
++
++    private static final String PROP_GAMMA = "persist.sys.gamma_correction";
++    private static final String PROP_GAMMA_EN = "persist.sys.gamma_correction_enable";
++    private static final String PROP_THRESH = "persist.sys.whiteness_threshold";
++    private static final String ACTION_EPD_CHANGED = "android.intent.action.EPD_CHANGED";
++
++    private static final float[] GAMMA_LEVELS = { 1.0f, 2.2f, 2.6f, 3.0f, 3.6f, 4.4f, 5.4f, 6.8f, 9.0f, 12.4f };
++    private static final int[] WHITENESS_LEVELS = { 255, 250, 245, 240, 235, 230, 225, 220, 215, 210, 205, 200, 195, 190, 185, 180, 175, 170, 165, 160, 155, 150 };
++
++    private SeekBarPreference mGammaPref;
++    private SeekBarPreference mThreshPref;
++
++    @Override
++    public int getMetricsCategory() {
++        return MetricsEvent.DISPLAY;
++    }
++
++    @Override
++    protected String getLogTag() {
++        return TAG;
++    }
++
++    @Override
++    protected int getPreferenceScreenResId() {
++        return R.xml.eink_display_settings;
++    }
++
++    @Override
++    protected List<AbstractPreferenceController> createPreferenceControllers(Context context) {
++        final List<AbstractPreferenceController> controllers = new ArrayList<>();
++        controllers.add(new BetweenPageSuspendPreferenceController(context, this::updatePreferenceStates));
++        controllers.add(new BetweenPageSuspendDelayPreferenceController(context));
++        return controllers;
++    }
++
++    @Override
++    public void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        mGammaPref = (SeekBarPreference) findPreference(KEY_GAMMA);
++        mThreshPref = (SeekBarPreference) findPreference(KEY_THRESH);
++
++        mGammaPref.setMax(GAMMA_LEVELS.length);
++        mGammaPref.setProgress(readGammaProgress());
++        mGammaPref.setContinuousUpdates(true);
++        mGammaPref.setOnPreferenceChangeListener(this);
++
++        mThreshPref.setMax(WHITENESS_LEVELS.length - 1);
++        mThreshPref.setProgress(readWhitenessProgress());
++        mThreshPref.setContinuousUpdates(true);
++        mThreshPref.setOnPreferenceChangeListener(this);
++    }
++
++    @Override
++    public boolean onPreferenceChange(Preference preference, Object newValue) {
++        int progress = (Integer) newValue;
++        if (preference == mGammaPref) {
++            applyGamma(progress);
++            notifyEpdChanged();
++            return true;
++        } else if (preference == mThreshPref) {
++            applyWhiteness(progress);
++            notifyEpdChanged();
++            return true;
++        }
++        return false;
++    }
++
++    @Override
++    public boolean onPreferenceTreeClick(Preference preference) {
++        if (KEY_RESET.equals(preference.getKey())) {
++            mGammaPref.setProgress(0);
++            mThreshPref.setProgress(0);
++            applyGamma(0);
++            applyWhiteness(0);
++            notifyEpdChanged();
++            return true;
++        }
++        return super.onPreferenceTreeClick(preference);
++    }
++
++    private void applyGamma(int progress) {
++        if (progress <= 0) {
++            SystemProperties.set(PROP_GAMMA_EN, "0");
++            SystemProperties.set(PROP_GAMMA, Float.toString(GAMMA_LEVELS[0]));
++        } else {
++            int idx = Math.min(progress - 1, GAMMA_LEVELS.length - 1);
++            SystemProperties.set(PROP_GAMMA_EN, "1");
++            SystemProperties.set(PROP_GAMMA, Float.toString(GAMMA_LEVELS[idx]));
++        }
++    }
++
++    private void applyWhiteness(int progress) {
++        int idx = Math.max(0, Math.min(progress, WHITENESS_LEVELS.length - 1));
++        int val = WHITENESS_LEVELS[idx];
++        SystemProperties.set(PROP_THRESH, Integer.toString(val));
++        Settings.System.putInt(getContentResolver(), "whiteness_threshold", val);
++    }
++
++    private int readGammaProgress() {
++        if (!"1".equals(SystemProperties.get(PROP_GAMMA_EN, "0"))) return 0;
++        try {
++            float cur = Float.parseFloat(SystemProperties.get(PROP_GAMMA, "1.0"));
++            int best = 0;
++            float bestDiff = Float.MAX_VALUE;
++            for (int i = 0; i < GAMMA_LEVELS.length; i++) {
++                float d = Math.abs(GAMMA_LEVELS[i] - cur);
++                if (d < bestDiff) { bestDiff = d; best = i; }
++            }
++            return best + 1;
++        } catch (NumberFormatException e) {
++            return 0;
++        }
++    }
++
++    private int readWhitenessProgress() {
++        int cur = SystemProperties.getInt(PROP_THRESH, WHITENESS_LEVELS[0]);
++        int best = 0;
++        int bestDiff = Integer.MAX_VALUE;
++        for (int i = 0; i < WHITENESS_LEVELS.length; i++) {
++            int d = Math.abs(WHITENESS_LEVELS[i] - cur);
++            if (d < bestDiff) { bestDiff = d; best = i; }
++        }
++        return best;
++    }
++
++    private void notifyEpdChanged() {
++        Context ctx = getContext();
++        if (ctx != null) {
++            ctx.sendBroadcast(new Intent(ACTION_EPD_CHANGED));
++        }
++    }
++}
+diff --git a/src/com/android/settings/display/NavigationBarPreferenceController.java b/src/com/android/settings/display/NavigationBarPreferenceController.java
+new file mode 100644
+index 0000000..d3b22a4
+--- /dev/null
++++ b/src/com/android/settings/display/NavigationBarPreferenceController.java
+@@ -0,0 +1,44 @@
++package com.android.settings.display;
++
++import android.content.Context;
++import android.provider.Settings;
++import android.support.v14.preference.SwitchPreference;
++import android.support.v7.preference.Preference;
++
++import com.android.settings.core.PreferenceControllerMixin;
++import com.android.settingslib.core.AbstractPreferenceController;
++
++public class NavigationBarPreferenceController extends AbstractPreferenceController implements
++        PreferenceControllerMixin, Preference.OnPreferenceChangeListener {
++
++    private static final String KEY_NAVIGATION_BAR = "navigation_bar";
++
++    public NavigationBarPreferenceController(Context context) {
++        super(context);
++    }
++
++    @Override
++    public String getPreferenceKey() {
++        return KEY_NAVIGATION_BAR;
++    }
++
++    @Override
++    public boolean isAvailable() {
++        return true;
++    }
++
++    @Override
++    public void updateState(Preference preference) {
++        boolean enabled = Settings.System.getInt(
++                mContext.getContentResolver(), "navigation_bar_enabled", 1) != 0;
++        ((SwitchPreference) preference).setChecked(enabled);
++    }
++
++    @Override
++    public boolean onPreferenceChange(Preference preference, Object newValue) {
++        boolean enabled = (Boolean) newValue;
++        Settings.System.putInt(
++                mContext.getContentResolver(), "navigation_bar_enabled", enabled ? 1 : 0);
++        return true;
++    }
++}
+diff --git a/src/com/android/settings/display/NightDisplayIntensityPreferenceController.java b/src/com/android/settings/display/NightDisplayIntensityPreferenceController.java
+index bb498ab..6d9613c 100644
+--- a/src/com/android/settings/display/NightDisplayIntensityPreferenceController.java
++++ b/src/com/android/settings/display/NightDisplayIntensityPreferenceController.java
+@@ -64,27 +64,29 @@ public class NightDisplayIntensityPreferenceController extends SliderPreferenceC
+         preference.setEnabled(mController.isActivated());
+     }
+ 
++    private static final int NUM_STEPS = 25;
++
+     @Override
+     public int getSliderPosition() {
+-        return convertTemperature(mController.getColorTemperature());
++        final int minTemp = mController.getMinimumColorTemperature();
++        final int maxTemp = mController.getMaximumColorTemperature();
++        final int span = Math.max(1, maxTemp - minTemp);
++        final int clamped = Math.max(minTemp, Math.min(maxTemp, mController.getColorTemperature()));
++        return Math.round((float) (maxTemp - clamped) * NUM_STEPS / span);
+     }
+ 
+     @Override
+     public boolean setSliderPosition(int position) {
+-        return mController.setColorTemperature(convertTemperature(position));
++        final int minTemp = mController.getMinimumColorTemperature();
++        final int maxTemp = mController.getMaximumColorTemperature();
++        final int span = Math.max(1, maxTemp - minTemp);
++        final int clampedPos = Math.max(0, Math.min(NUM_STEPS, position));
++        final int temperature = maxTemp - Math.round((float) clampedPos * span / NUM_STEPS);
++        return mController.setColorTemperature(temperature);
+     }
+ 
+     @Override
+     public int getMaxSteps() {
+-        return convertTemperature(mController.getMinimumColorTemperature());
+-    }
+-
+-    /**
+-     * Inverts and range-adjusts a raw value from the SeekBar (i.e. [0, maxTemp-minTemp]), or
+-     * converts an inverted and range-adjusted value to the raw SeekBar value, depending on the
+-     * adjustment status of the input.
+-     */
+-    private int convertTemperature(int temperature) {
+-        return mController.getMaximumColorTemperature() - temperature;
++        return NUM_STEPS;
+     }
+ }
+\ No newline at end of file

@@ -1,0 +1,17 @@
+diff --git a/server/dns/DnsTlsSocket.cpp b/server/dns/DnsTlsSocket.cpp
+index 237d6bf..99dc893 100644
+--- a/server/dns/DnsTlsSocket.cpp
++++ b/server/dns/DnsTlsSocket.cpp
+@@ -462,7 +462,11 @@ bool DnsTlsSocket::incrementEventFd(const int64_t count) {
+     }
+     int written = write(mEventFd.get(), &count, sizeof(count));
+     if (written != sizeof(count)) {
+-        ALOGE("Failed to increment eventfd by %" PRId64, count);
++        if (count == INT64_MIN) {
++            ALOGV("Redundant eventfd shutdown increment ignored");
++        } else {
++            ALOGE("Failed to increment eventfd by %" PRId64, count);
++        }
+         return false;
+     }
+     return true;

@@ -1,0 +1,88 @@
+diff --git a/linker/Android.bp b/linker/Android.bp
+index e122d8f..391df66 100644
+--- a/linker/Android.bp
++++ b/linker/Android.bp
+@@ -7,6 +7,14 @@ cc_library_static {
+         "linker_memory.cpp",
+     ],
+     cflags: [
++        // Required for ARM32 early bootstrap: LinkerSmallObjectAllocator::alloc_page()
++        // is reachable from __linker_init() before linker_so.link_image() processes
++        // .rel.dyn (R_ARM_RELATIVE) entries. With stack-protector enabled, the function
++        // prologue loads __stack_chk_guard via .got while .got still contains un-relocated
++        // link-time .bss addresses (missing the runtime load bias), causing an immediate
++        // SIGSEGV (SEGV_MAPERR) during self-bootstrap. The main "linker" module already
++        // sets -fno-stack-protector; liblinker_malloc must match it.
++        "-fno-stack-protector",
+         "-Wall",
+         "-Werror",
+     ],
+@@ -15,6 +23,9 @@ cc_library_static {
+     include_dirs: ["bionic/libc"],
+ 
+     static_libs: ["libasync_safe"],
++    sanitize: {
++        never: true,
++    },
+ }
+ 
+ // This is used for bionic on (host) Linux to bootstrap our linker embedded into
+diff --git a/linker/linker.arm.map b/linker/linker.arm.map
+index a58e7c8..89e269a 100644
+--- a/linker/linker.arm.map
++++ b/linker/linker.arm.map
+@@ -1,4 +1,15 @@
+-{
++# ARM32 dynamic linker version script (ld.bfd compatibility).
++#
++# GNU ld.bfd enforces stricter symbol-versioning rules than ld.gold/lld when
++# --version-script is combined with -fvisibility=hidden and --exclude-libs,ALL:
++#   1. Every version tag referenced by object files or __work_around_b_24465209__
++#      wrappers (e.g. LIBC, LIBC_N, LIBC_PRIVATE) must resolve to an explicit
++#      version node so ld.bfd emits valid DT_VERDEF / DT_VERSYM tables.
++#   2. Unversioned/hidden internal symbols must remain local so the dynamic
++#      symbol table only exports the minimal ABI surface expected by ld-android.so
++#      and Bionic's soinfo version resolver.
++
++LIBC_PRIVATE {
+   global:
+     __loader_dlopen;
+     __loader_dlclose;
+@@ -26,3 +37,18 @@
+   local:
+     *;
+ };
++
++LIBC {
++};
++
++LIBC_N {
++};
++
++LIBC_O {
++};
++
++LIBC_P {
++};
++
++LIBC_PLATFORM {
++};
+diff --git a/linker/linker.cpp b/linker/linker.cpp
+index c78b9ab..950d696 100644
+--- a/linker/linker.cpp
++++ b/linker/linker.cpp
+@@ -3551,7 +3551,13 @@ bool soinfo::link_image(const soinfo_list_t& global_group, const soinfo_list_t&
+ 
+   VersionTracker version_tracker;
+ 
+-  if (!version_tracker.init(this)) {
++  // When linked with GNU ld.bfd, linker itself contains DT_VERDEF entries
++  // emitted from linker.arm.map. Skip version_tracker.init() while self-relocating
++  // (FLAG_LINKER): the linker only has R_ARM_RELATIVE relocations (no symbol
++  // lookups requiring version tables), and version_tracker.init() allocates via
++  // LinkerSmallObjectAllocator -> mmap64() -> ErrnoRestorer before __libc_init_main_thread()
++  // has initialized ARM32 TLS (TPIDRURO), which would otherwise fault on __errno().
++  if ((flags_ & FLAG_LINKER) == 0 && !version_tracker.init(this)) {
+     return false;
+   }
+ 

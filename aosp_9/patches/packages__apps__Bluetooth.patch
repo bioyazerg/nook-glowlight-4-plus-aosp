@@ -1,0 +1,13 @@
+diff --git a/src/com/android/bluetooth/avrcp/Avrcp.java b/src/com/android/bluetooth/avrcp/Avrcp.java
+index e30ad41..345cd26 100644
+--- a/src/com/android/bluetooth/avrcp/Avrcp.java
++++ b/src/com/android/bluetooth/avrcp/Avrcp.java
+@@ -281,7 +281,7 @@ public final class Avrcp {
+                 (MediaSessionManager) context.getSystemService(Context.MEDIA_SESSION_SERVICE);
+         mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+         mAudioStreamMax = mAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+-        mVolumeStep = Math.max(AVRCP_BASE_VOLUME_STEP, AVRCP_MAX_VOL / mAudioStreamMax);
++        mVolumeStep = (mAudioStreamMax > 0) ? Math.max(AVRCP_BASE_VOLUME_STEP, AVRCP_MAX_VOL / mAudioStreamMax) : AVRCP_BASE_VOLUME_STEP;
+ 
+         Resources resources = context.getResources();
+         if (resources != null) {

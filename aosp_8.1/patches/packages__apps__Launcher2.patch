@@ -1,0 +1,42 @@
+diff --git a/src/com/android/launcher2/LauncherViewPropertyAnimator.java b/src/com/android/launcher2/LauncherViewPropertyAnimator.java
+index 258b2f4..16c025d 100644
+--- a/src/com/android/launcher2/LauncherViewPropertyAnimator.java
++++ b/src/com/android/launcher2/LauncherViewPropertyAnimator.java
+@@ -78,7 +78,36 @@ public class LauncherViewPropertyAnimator extends Animator implements AnimatorLi
+ 
+     @Override
+     public void end() {
+-        throw new RuntimeException("Not implemented");
++        if (mViewPropertyAnimator != null) {
++            mViewPropertyAnimator.setListener(null);
++            mViewPropertyAnimator.cancel();
++        }
++        if (mTarget != null) {
++            if (mPropertiesToSet.contains(Properties.TRANSLATION_X)) {
++                mTarget.setTranslationX(mTranslationX);
++            }
++            if (mPropertiesToSet.contains(Properties.TRANSLATION_Y)) {
++                mTarget.setTranslationY(mTranslationY);
++            }
++            if (mPropertiesToSet.contains(Properties.SCALE_X)) {
++                mTarget.setScaleX(mScaleX);
++            }
++            if (mPropertiesToSet.contains(Properties.SCALE_Y)) {
++                mTarget.setScaleY(mScaleY);
++            }
++            if (mPropertiesToSet.contains(Properties.ROTATION_Y)) {
++                mTarget.setRotationY(mRotationY);
++            }
++            if (mPropertiesToSet.contains(Properties.ALPHA)) {
++                mTarget.setAlpha(mAlpha);
++            }
++        }
++        ArrayList<Animator.AnimatorListener> listeners =
++                new ArrayList<Animator.AnimatorListener>(mListeners);
++        for (int i = 0; i < listeners.size(); i++) {
++            listeners.get(i).onAnimationEnd(this);
++        }
++        mRunning = false;
+     }
+ 
+     @Override

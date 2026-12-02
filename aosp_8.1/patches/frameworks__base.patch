@@ -1,0 +1,1463 @@
+diff --git a/core/java/android/animation/ValueAnimator.java b/core/java/android/animation/ValueAnimator.java
+index ee89ca8d..aed2c8d9 100644
+--- a/core/java/android/animation/ValueAnimator.java
++++ b/core/java/android/animation/ValueAnimator.java
+@@ -75,7 +75,7 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
+     /**
+      * Internal constants
+      */
+-    private static float sDurationScale = 1.0f;
++    private static float sDurationScale = 0.0f;
+ 
+     /**
+      * Internal variables
+diff --git a/core/java/android/app/ActivityManager.java b/core/java/android/app/ActivityManager.java
+index ff68e234..f1137ff9 100644
+--- a/core/java/android/app/ActivityManager.java
++++ b/core/java/android/app/ActivityManager.java
+@@ -1143,7 +1143,8 @@ public class ActivityManager {
+      */
+     static public int getMaxRecentTasksStatic() {
+         if (gMaxRecentTasks < 0) {
+-            return gMaxRecentTasks = isLowRamDeviceStatic() ? 36 : 48;
++            // [E70P74-AOSP] Cap Recent Tasks at 8 entries for E-Ink RAM and icon-grid ergonomics
++            return gMaxRecentTasks = 8;
+         }
+         return gMaxRecentTasks;
+     }
+diff --git a/core/java/android/os/IPowerManager.aidl b/core/java/android/os/IPowerManager.aidl
+index 75f7c1f5..28cb1232 100644
+--- a/core/java/android/os/IPowerManager.aidl
++++ b/core/java/android/os/IPowerManager.aidl
+@@ -66,6 +66,8 @@ interface IPowerManager
+     // temporarily overrides the screen brightness settings to allow the user to
+     // see the effect of a settings change without applying it immediately
+     void setTemporaryScreenBrightnessSettingOverride(int brightness);
++    // [E70P74-AOSP] Expose NOOK frontlight warmth (0..10) to NightDisplayService
++    void setFrontlightBrightnessColor(int color);
+     void setTemporaryScreenAutoBrightnessAdjustmentSettingOverride(float adj);
+ 
+     // sets the attention light (used by phone app only)
+diff --git a/core/java/android/os/PowerManager.java b/core/java/android/os/PowerManager.java
+index 960c9f5c..8aaf1298 100644
+--- a/core/java/android/os/PowerManager.java
++++ b/core/java/android/os/PowerManager.java
+@@ -882,6 +882,15 @@ public final class PowerManager {
+         }
+     }
+ 
++    /** @hide [E70P74-AOSP] Set NOOK frontlight color temperature (0=cold .. 10=warm) */
++    public void setFrontlightBrightnessColor(int color) {
++        try {
++            mService.setFrontlightBrightnessColor(color);
++        } catch (RemoteException e) {
++            throw e.rethrowFromSystemServer();
++        }
++    }
++
+    /**
+      * Returns true if the specified wake lock level is supported.
+      *
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index ba62b473..0356700f 100755
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -4101,6 +4101,13 @@ public final class Settings {
+             PRIVATE_SETTINGS.add(LOCK_TO_APP_ENABLED);
+             PRIVATE_SETTINGS.add(EGG_MODE);
+             PRIVATE_SETTINGS.add(SHOW_BATTERY_PERCENT);
++            // [E70P74-AOSP] Allow NOOK frontlight and night mode keys in Settings.System
++            PRIVATE_SETTINGS.add("front_light_mode");
++            PRIVATE_SETTINGS.add("screen_brightness_color");
++            PRIVATE_SETTINGS.add("screen_brightness_color_backup");
++            PRIVATE_SETTINGS.add("night_mode");
++            PRIVATE_SETTINGS.add("night_mode_type");
++            PRIVATE_SETTINGS.add("whiteness_threshold");
+         }
+ 
+         /**
+@@ -4179,6 +4186,12 @@ public final class Settings {
+             VALIDATORS.put(WIFI_STATIC_DNS1, WIFI_STATIC_DNS1_VALIDATOR);
+             VALIDATORS.put(WIFI_STATIC_DNS2, WIFI_STATIC_DNS2_VALIDATOR);
+             VALIDATORS.put(SHOW_BATTERY_PERCENT, SHOW_BATTERY_PERCENT_VALIDATOR);
++            VALIDATORS.put("front_light_mode", sNonNegativeIntegerValidator);
++            VALIDATORS.put("screen_brightness_color", sNonNegativeIntegerValidator);
++            VALIDATORS.put("screen_brightness_color_backup", sNonNegativeIntegerValidator);
++            VALIDATORS.put("night_mode", sNonNegativeIntegerValidator);
++            VALIDATORS.put("night_mode_type", sNonNegativeIntegerValidator);
++            VALIDATORS.put("whiteness_threshold", sNonNegativeIntegerValidator);
+         }
+ 
+         /**
+diff --git a/core/java/android/view/ThreadedRenderer.java b/core/java/android/view/ThreadedRenderer.java
+index 489de565..2a566ab3 100644
+--- a/core/java/android/view/ThreadedRenderer.java
++++ b/core/java/android/view/ThreadedRenderer.java
+@@ -567,8 +567,8 @@ public final class ThreadedRenderer {
+         }
+ 
+         mRootNode.setLeftTopRightBottom(-mInsetLeft, -mInsetTop, mSurfaceWidth, mSurfaceHeight);
+-        nSetup(mNativeProxy, mLightRadius,
+-                mAmbientShadowAlpha, mSpotShadowAlpha);
++        // [E70P74-AOSP] Zero ambient/spot shadow alphas to prevent grey haloing on E-Ink
++        nSetup(mNativeProxy, mLightRadius, 0, 0);
+ 
+         setLightCenter(attachInfo);
+     }
+diff --git a/core/java/android/widget/EdgeEffect.java b/core/java/android/widget/EdgeEffect.java
+index f9f5901a..ced00de1 100644
+--- a/core/java/android/widget/EdgeEffect.java
++++ b/core/java/android/widget/EdgeEffect.java
+@@ -199,6 +199,9 @@ public class EdgeEffect {
+      *                     Values may be from 0-1.
+      */
+     public void onPull(float deltaDistance, float displacement) {
++        mState = STATE_IDLE;
++        mPullDistance = 0;
++        if (true) return;
+         final long now = AnimationUtils.currentAnimationTimeMillis();
+         mTargetDisplacement = displacement;
+         if (mState == STATE_PULL_DECAY && now - mStartTime < mDuration) {
+@@ -266,6 +269,8 @@ public class EdgeEffect {
+      * @param velocity Velocity at impact in pixels per second.
+      */
+     public void onAbsorb(int velocity) {
++        mState = STATE_IDLE;
++        if (true) return;
+         mState = STATE_ABSORB;
+         velocity = Math.min(Math.max(MIN_VELOCITY, Math.abs(velocity)), MAX_VELOCITY);
+ 
+@@ -318,6 +323,8 @@ public class EdgeEffect {
+      *         animation
+      */
+     public boolean draw(Canvas canvas) {
++        mState = STATE_IDLE;
++        if (true) return false;
+         update();
+ 
+         final int count = canvas.save();
+diff --git a/data/etc/privapp-permissions-platform.xml b/data/etc/privapp-permissions-platform.xml
+index 6a3a9739..ee51f5ba 100644
+--- a/data/etc/privapp-permissions-platform.xml
++++ b/data/etc/privapp-permissions-platform.xml
+@@ -346,6 +346,7 @@ applications that come with the platform
+         <permission name="android.permission.WRITE_DREAM_STATE"/>
+         <permission name="android.permission.WRITE_MEDIA_STORAGE"/>
+         <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
++            <permission name="android.permission.REBOOT"/>
+     </privapp-permissions>
+ 
+     <privapp-permissions package="com.android.tv">
+diff --git a/graphics/java/android/graphics/drawable/RippleDrawable.java b/graphics/java/android/graphics/drawable/RippleDrawable.java
+index 8f314c9c..aaade61c 100644
+--- a/graphics/java/android/graphics/drawable/RippleDrawable.java
++++ b/graphics/java/android/graphics/drawable/RippleDrawable.java
+@@ -570,6 +570,9 @@ public class RippleDrawable extends LayerDrawable {
+      * there are too many animating ripples.
+      */
+     private void tryRippleEnter() {
++        // [E70P74-AOSP] Flat E-Ink touch highlight: skip expanding circular ripple
++        invalidateSelf();
++        if (true) return;
+         if (mExitingRipplesCount >= MAX_RIPPLES) {
+             // This should never happen unless the user is tapping like a maniac
+             // or there is a bug that's preventing ripples from being removed.
+@@ -601,6 +604,8 @@ public class RippleDrawable extends LayerDrawable {
+      * there is no active hotspot.
+      */
+     private void tryRippleExit() {
++        invalidateSelf();
++        if (true) return;
+         if (mRipple != null) {
+             if (mExitingRipples == null) {
+                 mExitingRipples = new RippleForeground[MAX_RIPPLES];
+@@ -844,6 +849,35 @@ public class RippleDrawable extends LayerDrawable {
+     }
+ 
+     private void drawBackgroundAndRipples(Canvas canvas) {
++        if (true) {
++            if (!mRippleActive && !mBackgroundActive) {
++                return;
++            }
++            final Rect bounds = getBounds();
++            final float x = mHotspotBounds.exactCenterX();
++            final float y = mHotspotBounds.exactCenterY();
++            canvas.translate(x, y);
++            updateMaskShaderIfNeeded();
++            if (mMaskShader != null) {
++                mMaskMatrix.setTranslate(bounds.left - x, bounds.top - y);
++                mMaskShader.setLocalMatrix(mMaskMatrix);
++            }
++            final int color = mState.mColor.getColorForState(getState(), Color.BLACK);
++            final Paint p = getRipplePaint();
++            if (mMaskColorFilter != null) {
++                mMaskColorFilter.setColor(color | (0xFF << 24));
++                p.setColor(color & 0xFF000000);
++                p.setColorFilter(mMaskColorFilter);
++                p.setShader(mMaskShader);
++            } else {
++                p.setColor(color);
++                p.setColorFilter(null);
++                p.setShader(null);
++            }
++            canvas.drawRect(bounds.left - x, bounds.top - y,
++                    bounds.right - x, bounds.bottom - y, p);
++            return;
++        }
+         final RippleForeground active = mRipple;
+         final RippleBackground background = mBackground;
+         final int count = mExitingRipplesCount;
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index 06d00be8..36f19f63 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2363,6 +2363,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
+                 R.fraction.def_window_animation_scale, 1);
+         loadFractionSetting(stmt, Settings.System.TRANSITION_ANIMATION_SCALE,
+                 R.fraction.def_window_transition_scale, 1);
++        loadSetting(stmt, Settings.System.ANIMATOR_DURATION_SCALE, "0.0");
+     }
+ 
+     private void loadDefaultHapticSettings(SQLiteStatement stmt) {
+diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
+index 2f7f0bb6..b450f5b0 100644
+--- a/packages/SystemUI/AndroidManifest.xml
++++ b/packages/SystemUI/AndroidManifest.xml
+@@ -72,6 +72,7 @@
+     <!-- Physical hardware -->
+     <uses-permission android:name="android.permission.MANAGE_USB" />
+     <uses-permission android:name="android.permission.DEVICE_POWER" />
++    <uses-permission android:name="android.permission.REBOOT" />
+     <uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS" />
+     <uses-permission android:name="android.permission.MASTER_CLEAR" />
+     <uses-permission android:name="android.permission.VIBRATE" />
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardStatusView.java b/packages/SystemUI/src/com/android/keyguard/KeyguardStatusView.java
+index bc2a59df..efccd23e 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardStatusView.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardStatusView.java
+@@ -121,6 +121,7 @@ public class KeyguardStatusView extends GridLayout {
+     }
+ 
+     private void setEnableMarquee(boolean enabled) {
++        if (true) return;
+         if (DEBUG) Log.v(TAG, "Schedule setEnableMarquee: " + (enabled ? "Enable" : "Disable"));
+         if (enabled) {
+             if (mPendingMarqueeStart == null) {
+@@ -172,6 +173,12 @@ public class KeyguardStatusView extends GridLayout {
+         // Disable elegant text height because our fancy colon makes the ymin value huge for no
+         // reason.
+         mClockView.setElegantTextHeight(false);
++
++        // [E70P74-AOSP] Barebones E-Ink lockscreen: hide extra status views
++        if (mAlarmStatusView != null) mAlarmStatusView.setVisibility(View.GONE);
++        if (mDateView != null) mDateView.setVisibility(View.GONE);
++        if (mOwnerInfo != null) mOwnerInfo.setVisibility(View.GONE);
++        if (mBatteryDoze != null) mBatteryDoze.setVisibility(View.GONE);
+     }
+ 
+     @Override
+diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java
+index 33d5617c..0c855bfd 100644
+--- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java
++++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java
+@@ -411,7 +411,43 @@ class GlobalActionsDialog implements DialogInterface.OnDismissListener, DialogIn
+ 
+         @Override
+         public void onPress() {
+-            mWindowManagerFuncs.reboot(false);
++            // [E70P74-AOSP] High-contrast light dialog offering Reboot / Recovery / Bootloader
++            final CharSequence[] options = new CharSequence[] {
++                "Reboot",
++                "Recovery",
++                "Bootloader"
++            };
++            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(
++                    mContext, android.R.style.Theme_Material_Light_Dialog_Alert)
++                .setTitle("Restart")
++                .setItems(options, new android.content.DialogInterface.OnClickListener() {
++                    @Override
++                    public void onClick(android.content.DialogInterface d, int which) {
++                        final String reason = (which == 1) ? "recovery"
++                                : (which == 2) ? "bootloader" : null;
++                        android.os.AsyncTask.execute(new Runnable() {
++                            @Override
++                            public void run() {
++                                if ("recovery".equals(reason)) {
++                                    try {
++                                        android.os.SystemProperties.set("sys.powerctl", "reboot,recovery");
++                                        return;
++                                    } catch (Exception ignored) {
++                                    }
++                                }
++                                android.os.PowerManager pm = (android.os.PowerManager)
++                                        mContext.getSystemService(Context.POWER_SERVICE);
++                                if (pm != null) {
++                                    pm.reboot(reason);
++                                }
++                            }
++                        });
++                    }
++                })
++                .create();
++            dialog.getWindow().setType(
++                    android.view.WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG);
++            dialog.show();
+         }
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java b/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
+index 28adca97..065bc7ae 100644
+--- a/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
++++ b/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
+@@ -736,6 +736,8 @@ public class KeyguardViewMediator extends SystemUI {
+ 
+         mHideAnimation = AnimationUtils.loadAnimation(mContext,
+                 com.android.internal.R.anim.lock_screen_behind_enter);
++        // [E70P74-AOSP] Zero keyguard exit animation duration for single-frame E-Ink unlock
++        mHideAnimation.setDuration(0);
+ 
+         mWorkLockController = new WorkLockActivityController(mContext);
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/recents/views/grid/GridTaskView.java b/packages/SystemUI/src/com/android/systemui/recents/views/grid/GridTaskView.java
+index 8b4700c5..8a1c5048 100644
+--- a/packages/SystemUI/src/com/android/systemui/recents/views/grid/GridTaskView.java
++++ b/packages/SystemUI/src/com/android/systemui/recents/views/grid/GridTaskView.java
+@@ -1,32 +1,26 @@
+-/*
+- * Copyright (C) 2016 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+ package com.android.systemui.recents.views.grid;
+ 
+ import android.content.Context;
++import android.graphics.Color;
++import android.graphics.PorterDuff;
++import android.graphics.Typeface;
++import android.graphics.drawable.GradientDrawable;
++import android.text.TextUtils;
+ import android.util.AttributeSet;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.View;
++import android.widget.FrameLayout;
++import android.widget.ImageView;
++import android.widget.TextView;
++
+ import com.android.systemui.R;
+ import com.android.systemui.recents.views.AnimateableViewBounds;
+ import com.android.systemui.recents.views.TaskView;
+ 
++// [E70P74-AOSP] Flat high-contrast white/black icon-grid tile for E-Ink Recents
+ public class GridTaskView extends TaskView {
+ 
+-    /** The height, in pixels, of the header view. */
+-    private int mHeaderHeight;
+-
+     public GridTaskView(Context context) {
+         this(context, null);
+     }
+@@ -41,32 +35,90 @@ public class GridTaskView extends TaskView {
+ 
+     public GridTaskView(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
+         super(context, attrs, defStyleAttr, defStyleRes);
+-        mHeaderHeight = context.getResources().getDimensionPixelSize(
+-                R.dimen.recents_grid_task_view_header_height);
+     }
+ 
+     @Override
+     protected void onFinishInflate() {
+         super.onFinishInflate();
+-        // Show the full thumbnail and don't overlap with the header.
+-        mThumbnailView.setSizeToFit(true);
+-        mThumbnailView.setOverlayHeaderOnThumbnailActionBar(false);
+-        mThumbnailView.updateThumbnailMatrix();
+-        mThumbnailView.setTranslationY(mHeaderHeight);
+-        mHeaderView.setShouldDarkenBackgroundColor(true);
++        mThumbnailView.setVisibility(View.GONE);
++        mHeaderView.setShouldDarkenBackgroundColor(false);
++        mHeaderView.setLayoutParams(new FrameLayout.LayoutParams(
++                FrameLayout.LayoutParams.MATCH_PARENT,
++                FrameLayout.LayoutParams.MATCH_PARENT));
++
++        GradientDrawable tileBg = new GradientDrawable();
++        tileBg.setColor(Color.WHITE);
++        tileBg.setStroke(2, Color.BLACK);
++        setBackground(tileBg);
++        setElevation(0f);
++        setTranslationZ(0f);
++
++        addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
++            @Override
++            public void onLayoutChange(View v, int left, int top, int right, int bottom,
++                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
++                layoutIconTile(right - left, bottom - top);
++            }
++        });
+     }
+ 
+     @Override
+     protected AnimateableViewBounds createOutlineProvider() {
+-        return new AnimateableGridViewBounds(this, mContext.getResources().getDimensionPixelSize(
+-            R.dimen.recents_task_view_shadow_rounded_corners_radius));
++        return new AnimateableGridViewBounds(this, 0);
+     }
+ 
+     @Override
+     protected void onConfigurationChanged() {
+         super.onConfigurationChanged();
+-        mHeaderHeight = mContext.getResources().getDimensionPixelSize(
+-                R.dimen.recents_grid_task_view_header_height);
+-        mThumbnailView.setTranslationY(mHeaderHeight);
++        if (mHeaderView != null) {
++            mHeaderView.setLayoutParams(new FrameLayout.LayoutParams(
++                    FrameLayout.LayoutParams.MATCH_PARENT,
++                    FrameLayout.LayoutParams.MATCH_PARENT));
++        }
++    }
++
++    private void layoutIconTile(int w, int h) {
++        if (w <= 0 || h <= 0 || mHeaderView == null) {
++            return;
++        }
++
++        mHeaderView.setBackground(null);
++        mHeaderView.layout(0, 0, w, h);
++
++        float density = getResources().getDisplayMetrics().density;
++        int iconSize = (int) (64 * density);
++        int pad = (int) (12 * density);
++        int dismissSize = (int) (32 * density);
++
++        ImageView icon = mHeaderView.findViewById(R.id.icon);
++        TextView title = mHeaderView.findViewById(R.id.title);
++        ImageView dismiss = mHeaderView.findViewById(R.id.dismiss_task);
++
++        int titleH = (int) (32 * density);
++        int contentTop = Math.max(pad, (h - (iconSize + titleH + (int) (8 * density))) / 2);
++
++        if (icon != null) {
++            icon.setPadding(0, 0, 0, 0);
++            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
++            int iconLeft = (w - iconSize) / 2;
++            icon.layout(iconLeft, contentTop, iconLeft + iconSize, contentTop + iconSize);
++        }
++
++        if (title != null) {
++            title.setTextColor(Color.BLACK);
++            title.setTypeface(Typeface.DEFAULT_BOLD);
++            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
++            title.setGravity(Gravity.CENTER);
++            title.setSingleLine(true);
++            title.setEllipsize(TextUtils.TruncateAt.END);
++            int titleTop = contentTop + iconSize + (int) (8 * density);
++            title.layout(pad, titleTop, w - pad, Math.min(h - pad / 2, titleTop + titleH));
++        }
++
++        if (dismiss != null && dismiss.getVisibility() != View.GONE) {
++            dismiss.setColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN);
++            dismiss.setAlpha(1f);
++            dismiss.layout(w - dismissSize - pad / 2, pad / 2, w - pad / 2, pad / 2 + dismissSize);
++        }
+     }
+ }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardBottomAreaView.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardBottomAreaView.java
+index f0588626..95710055 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardBottomAreaView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardBottomAreaView.java
+@@ -242,6 +242,11 @@ public class KeyguardBottomAreaView extends FrameLayout implements View.OnClickL
+         mLockIcon.setScreenOn(updateMonitor.isScreenOn());
+         mLockIcon.setDeviceInteractive(updateMonitor.isDeviceInteractive());
+         mLockIcon.update();
++        // [E70P74-AOSP] Barebones E-Ink lockscreen: hide corner affordances & pulsing hints
++        if (mRightAffordanceView != null) mRightAffordanceView.setVisibility(View.GONE);
++        if (mLeftAffordanceView != null) mLeftAffordanceView.setVisibility(View.GONE);
++        if (mIndicationArea != null) mIndicationArea.setVisibility(View.GONE);
++        if (mLockIcon != null) mLockIcon.setVisibility(View.GONE);
+         setClipChildren(false);
+         setClipToPadding(false);
+         mPreviewInflater = new PreviewInflater(mContext, new LockPatternUtils(mContext));
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationPanelView.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationPanelView.java
+index c1916183..4c2dcf81 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationPanelView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationPanelView.java
+@@ -445,7 +445,7 @@ public class NotificationPanelView extends PanelView implements
+      * showing.
+      */
+     private void positionClockAndNotifications() {
+-        boolean animate = mNotificationStackScroller.isAddOrRemoveAnimationPending();
++        boolean animate = false;
+         int stackScrollerPadding;
+         if (mStatusBarState != StatusBarState.KEYGUARD) {
+             stackScrollerPadding = (mQs != null ? mQs.getHeader().getHeight() : 0) + mQsPeekHeight;
+@@ -1159,6 +1159,10 @@ public class NotificationPanelView extends PanelView implements
+     };
+ 
+     private void animateKeyguardStatusBarOut() {
++        mKeyguardStatusBar.setVisibility(View.INVISIBLE);
++        mKeyguardStatusBar.setAlpha(1f);
++        mKeyguardStatusBarAnimateAlpha = 1f;
++        if (true) return;
+         ValueAnimator anim = ValueAnimator.ofFloat(mKeyguardStatusBar.getAlpha(), 0f);
+         anim.addUpdateListener(mStatusBarAnimateAlphaListener);
+         anim.setStartDelay(mStatusBar.isKeyguardFadingAway()
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java
+index 702afa3a..a3982bbb 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/ScrimController.java
+@@ -57,7 +57,8 @@ import java.util.function.Consumer;
+  */
+ public class ScrimController implements ViewTreeObserver.OnPreDrawListener,
+         OnHeadsUpChangedListener, OnColorsChangedListener {
+-    public static final long ANIMATION_DURATION = 220;
++    // [E70P74-AOSP] Zero scrim fade duration to eliminate E-Ink transition ghosting
++    public static final long ANIMATION_DURATION = 0;
+     public static final Interpolator KEYGUARD_FADE_OUT_INTERPOLATOR
+             = new PathInterpolator(0f, 0, 0.7f, 1f);
+     public static final Interpolator KEYGUARD_FADE_OUT_INTERPOLATOR_LOCKED
+@@ -521,6 +522,10 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener,
+     }
+ 
+     private void startScrimAnimation(final View scrim, float target) {
++        setCurrentScrimAlpha(scrim, target);
++        updateScrimColor(scrim);
++        dispatchScrimsVisible();
++        if (true) return;
+         float current = getCurrentScrimAlpha(scrim);
+         ValueAnimator anim = ValueAnimator.ofFloat(current, target);
+         anim.addUpdateListener(animation -> {
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java
+index 200cada9..3dd8cc6c 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBar.java
+@@ -1073,6 +1073,27 @@ public class StatusBar extends SystemUI implements DemoMode,
+         } catch (RemoteException ex) {
+             // no window manager? good luck with that
+         }
++        // [E70P74-AOSP] Disable StatusBar/Keyguard fade transitions for static E-Ink rendering
++        mContext.getContentResolver().registerContentObserver(
++                Settings.System.getUriFor("navigation_bar_enabled"),
++                false,
++                new ContentObserver(mHandler) {
++                    @Override
++                    public void onChange(boolean selfChange) {
++                        boolean enabled = Settings.System.getIntForUser(
++                                mContext.getContentResolver(),
++                                "navigation_bar_enabled", 1,
++                                UserHandle.USER_CURRENT) != 0;
++                        if (enabled && mNavigationBarView == null) {
++                            createNavigationBar();
++                        } else if (!enabled && mNavigationBarView != null) {
++                            mWindowManager.removeViewImmediate(mNavigationBarView);
++                            mNavigationBarView = null;
++                            mNavigationBar = null;
++                        }
++                    }
++                },
++                UserHandle.USER_ALL);
+ 
+         // figure out which pixel-format to use for the status bar.
+         mPixelFormat = PixelFormat.OPAQUE;
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+index bbce751d..3b6c1cef 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+@@ -140,6 +140,56 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+         mFingerprintUnlockController = fingerprintUnlockController;
+         mBouncer = SystemUIFactory.getInstance().createKeyguardBouncer(mContext,
+                 mViewMediatorCallback, mLockPatternUtils, container, dismissCallbackRegistry);
++        com.android.keyguard.KeyguardUpdateMonitor.getInstance(mContext).registerCallback(
++                new com.android.keyguard.KeyguardUpdateMonitorCallback() {
++                    @Override
++                    public void onFinishedGoingToSleep(int why) {
++                        rotateRandomLockWallpaper();
++                    }
++                });
++    }
++
++    private void rotateRandomLockWallpaper() {
++        new Thread(() -> {
++            try {
++                android.graphics.Bitmap bmp = null;
++                java.util.Random rng = new java.util.Random();
++                java.io.File dir = new java.io.File("/sdcard/Wallpapers");
++                java.io.File[] files = dir.isDirectory() ? dir.listFiles((d, name) -> {
++                    String n = name.toLowerCase(java.util.Locale.US);
++                    return n.endsWith(".png") || n.endsWith(".jpg")
++                            || n.endsWith(".jpeg") || n.endsWith(".webp");
++                }) : null;
++                if (files != null && files.length > 0) {
++                    java.io.File chosen = files[rng.nextInt(files.length)];
++                    bmp = android.graphics.BitmapFactory.decodeFile(chosen.getAbsolutePath());
++                } else {
++                    Context wpCtx = mContext.createPackageContext(
++                            "com.android.wallpaperpicker", Context.CONTEXT_IGNORE_SECURITY);
++                    android.content.res.Resources wpRes = wpCtx.getResources();
++                    int arrId = wpRes.getIdentifier(
++                            "wallpapers", "array", "com.android.wallpaperpicker");
++                    if (arrId != 0) {
++                        String[] names = wpRes.getStringArray(arrId);
++                        if (names != null && names.length > 0) {
++                            String pick = names[rng.nextInt(names.length)];
++                            int resId = wpRes.getIdentifier(
++                                    pick, "drawable", "com.android.wallpaperpicker");
++                            if (resId != 0) {
++                                bmp = android.graphics.BitmapFactory.decodeResource(wpRes, resId);
++                            }
++                        }
++                    }
++                }
++                if (bmp != null) {
++                    android.app.WallpaperManager.getInstance(mContext).setBitmap(
++                            bmp, null, true, android.app.WallpaperManager.FLAG_LOCK);
++                    bmp.recycle();
++                }
++            } catch (Throwable t) {
++                android.util.Log.w(TAG, "Failed to rotate lock wallpaper", t);
++            }
++        }, "LockWallpaperRotator").start();
+     }
+ 
+     /**
+diff --git a/services/core/java/com/android/server/am/ActivityManagerService.java b/services/core/java/com/android/server/am/ActivityManagerService.java
+index 366e5331..5e6bc3e4 100644
+--- a/services/core/java/com/android/server/am/ActivityManagerService.java
++++ b/services/core/java/com/android/server/am/ActivityManagerService.java
+@@ -1855,7 +1855,8 @@ public class ActivityManagerService extends IActivityManager.Stub
+                     d.setMessage(mUiContext.getText(R.string.system_error_manufacturer));
+                     d.setButton(DialogInterface.BUTTON_POSITIVE, mUiContext.getText(R.string.ok),
+                             obtainMessage(DISMISS_DIALOG_UI_MSG, d));
+-                    d.show();
++                    // [E70P74-AOSP] Suppress system/vendor build fingerprint mismatch warning dialog
++                    // d.show();
+                 }
+             } break;
+             case SHOW_COMPAT_MODE_DIALOG_UI_MSG: {
+diff --git a/services/core/java/com/android/server/display/NightDisplayService.java b/services/core/java/com/android/server/display/NightDisplayService.java
+index 4c9bb3b7..eab728c4 100644
+--- a/services/core/java/com/android/server/display/NightDisplayService.java
++++ b/services/core/java/com/android/server/display/NightDisplayService.java
+@@ -33,8 +33,10 @@ import android.net.Uri;
+ import android.opengl.Matrix;
+ import android.os.Handler;
+ import android.os.Looper;
++import android.os.PowerManager;
+ import android.os.RemoteException;
+ import android.os.UserHandle;
++import android.provider.Settings;
+ import android.provider.Settings.Secure;
+ import android.service.vr.IVrManager;
+ import android.service.vr.IVrStateCallbacks;
+@@ -270,6 +272,37 @@ public final class NightDisplayService extends SystemService
+         mIsActivated = null;
+     }
+ 
++
++    // [E70P74-AOSP] Map Night Light color temperature (minK..maxK) to hardware amber frontlight (0..10)
++    private void syncFrontlightWarmth(boolean activated, int colorTemperature) {
++        if (mCurrentUser == UserHandle.USER_NULL || mController == null) {
++            return;
++        }
++        final int warmLevel;
++        if (!activated) {
++            warmLevel = 0;
++        } else {
++            final int minK = mController.getMinimumColorTemperature();
++            final int maxK = mController.getMaximumColorTemperature();
++            final int span = Math.max(1, maxK - minK);
++            final float ratio = MathUtils.constrain((float) (maxK - colorTemperature) / span, 0f, 1f);
++            warmLevel = MathUtils.constrain(Math.round(1f + ratio * 9f), 1, 10);
++        }
++        try {
++            Settings.System.putIntForUser(
++                    getContext().getContentResolver(),
++                    "screen_brightness_color",
++                    warmLevel,
++                    mCurrentUser);
++        } catch (Exception e) {
++            Slog.w(TAG, "Failed writing screen_brightness_color", e);
++        }
++        final PowerManager pm = getContext().getSystemService(PowerManager.class);
++        if (pm != null) {
++            pm.setFrontlightBrightnessColor(warmLevel);
++        }
++    }
++
+     @Override
+     public void onActivated(boolean activated) {
+         if (mIsActivated == null || mIsActivated != activated) {
+@@ -282,6 +315,7 @@ public final class NightDisplayService extends SystemService
+             }
+ 
+             applyTint(false);
++            syncFrontlightWarmth(activated, mController.getColorTemperature());
+         }
+     }
+ 
+@@ -327,6 +361,9 @@ public final class NightDisplayService extends SystemService
+     public void onColorTemperatureChanged(int colorTemperature) {
+         setMatrix(colorTemperature, mMatrixNight);
+         applyTint(true);
++        if (mController != null && mController.isActivated()) {
++            syncFrontlightWarmth(true, colorTemperature);
++        }
+     }
+ 
+     @Override
+diff --git a/services/core/java/com/android/server/notification/NotificationManagerService.java b/services/core/java/com/android/server/notification/NotificationManagerService.java
+index 566e5f52..a605a4da 100644
+--- a/services/core/java/com/android/server/notification/NotificationManagerService.java
++++ b/services/core/java/com/android/server/notification/NotificationManagerService.java
+@@ -1279,8 +1279,10 @@ public class NotificationManagerService extends SystemService {
+             mStatusBar.setNotificationDelegate(mNotificationDelegate);
+         }
+ 
+-        mNotificationLight = lightsManager.getLight(LightsManager.LIGHT_ID_NOTIFICATIONS);
++        // [E70P74-AOSP] LIGHT_ID_NOTIFICATIONS drives lm3630a_led/color frontlight warmth;
++        // keep NotificationManagerService from resetting it to 0 on unlock/notifications.
+         mAttentionLight = lightsManager.getLight(LightsManager.LIGHT_ID_ATTENTION);
++        mNotificationLight = mAttentionLight;
+ 
+         mFallbackVibrationPattern = getLongArray(resources,
+                 R.array.config_notificationFallbackVibePattern,
+diff --git a/services/core/java/com/android/server/policy/HardwareKeyMapper.java b/services/core/java/com/android/server/policy/HardwareKeyMapper.java
+new file mode 100644
+index 00000000..5c3de345
+--- /dev/null
++++ b/services/core/java/com/android/server/policy/HardwareKeyMapper.java
+@@ -0,0 +1,367 @@
++package com.android.server.policy;
++
++import android.content.ContentResolver;
++import android.content.Context;
++import android.hardware.input.InputManager;
++import android.net.wifi.WifiManager;
++import android.os.Handler;
++import android.os.PowerManager;
++import android.os.SystemClock;
++import android.provider.Settings;
++import android.util.SparseArray;
++import android.view.InputDevice;
++import android.view.KeyCharacterMap;
++import android.view.KeyEvent;
++
++// [E70P74-AOSP] Maps NOOK bezel/page physical buttons (scan codes 191..194, 102) to short/long actions
++final class HardwareKeyMapper {
++    // Hardware scan codes on E70P74
++    static final int SCAN_CENTER = 102;
++    static final int SCAN_TOP_LEFT = 191;
++    static final int SCAN_TOP_RIGHT = 192;
++    static final int SCAN_BOTTOM_RIGHT = 193;
++    static final int SCAN_BOTTOM_LEFT = 194;
++
++    // Action IDs (persisted in Settings.Global across reboots)
++    static final int ACTION_DISABLED = 0;
++    static final int ACTION_PAGE_UP = 1;
++    static final int ACTION_PAGE_DOWN = 2;
++    static final int ACTION_VOLUME_UP = 3;
++    static final int ACTION_VOLUME_DOWN = 4;
++    static final int ACTION_BACK = 5;
++    static final int ACTION_HOME = 6;
++    static final int ACTION_RECENTS = 7;
++    static final int ACTION_MENU = 8;
++    static final int ACTION_TOGGLE_FRONTLIGHT = 9;
++    static final int ACTION_RAW = 10;
++    static final int ACTION_FRONTLIGHT_BRIGHTER = 11;
++    static final int ACTION_FRONTLIGHT_DIMMER = 12;
++    static final int ACTION_FRONTLIGHT_WARMER = 13;
++    static final int ACTION_FRONTLIGHT_COOLER = 14;
++    static final int ACTION_TOGGLE_INVERSION = 15;
++    static final int ACTION_ROTATE_SCREEN = 16;
++    static final int ACTION_SCREENSHOT = 17;
++    static final int ACTION_SLEEP = 18;
++    static final int ACTION_TOGGLE_WIFI = 19;
++
++    static final int DEFAULT_LONG_PRESS_MS = 400;
++
++    private static final int CENTER_RELEASE_GLITCH_MS = 30;
++    private static final int CENTER_COOLDOWN_MS = 90;
++
++    private static final SparseArray<Runnable> sPendingLongPress = new SparseArray<>();
++    private static final SparseArray<Boolean> sLongPressFired = new SparseArray<>();
++    private static final SparseArray<Runnable> sPendingRelease = new SparseArray<>();
++    private static long sLastCenterCompleteMs = 0L;
++
++    static boolean isMappedScanCode(int scanCode) {
++        return scanCode == SCAN_CENTER
++                || scanCode == SCAN_TOP_LEFT
++                || scanCode == SCAN_TOP_RIGHT
++                || scanCode == SCAN_BOTTOM_RIGHT
++                || scanCode == SCAN_BOTTOM_LEFT;
++    }
++
++    static String keyPrefix(int scanCode) {
++        switch (scanCode) {
++            case SCAN_CENTER: return "hw_key_center";
++            case SCAN_TOP_LEFT: return "hw_key_tl";
++            case SCAN_TOP_RIGHT: return "hw_key_tr";
++            case SCAN_BOTTOM_RIGHT: return "hw_key_br";
++            case SCAN_BOTTOM_LEFT: return "hw_key_bl";
++            default: return null;
++        }
++    }
++
++    static int defaultShortAction(int scanCode) {
++        switch (scanCode) {
++            case SCAN_CENTER: return ACTION_HOME;
++            case SCAN_TOP_LEFT: return ACTION_PAGE_UP;
++            case SCAN_TOP_RIGHT: return ACTION_PAGE_UP;
++            case SCAN_BOTTOM_RIGHT: return ACTION_PAGE_DOWN;
++            case SCAN_BOTTOM_LEFT: return ACTION_PAGE_DOWN;
++            default: return ACTION_RAW;
++        }
++    }
++
++    static int defaultLongAction(int scanCode) {
++        switch (scanCode) {
++            case SCAN_CENTER: return ACTION_TOGGLE_FRONTLIGHT;
++            case SCAN_TOP_LEFT: return ACTION_BACK;
++            case SCAN_TOP_RIGHT: return ACTION_MENU;
++            case SCAN_BOTTOM_RIGHT: return ACTION_RECENTS;
++            case SCAN_BOTTOM_LEFT: return ACTION_BACK;
++            default: return ACTION_DISABLED;
++        }
++    }
++
++    static long handleKey(final PhoneWindowManager pwm, final Context context,
++            final Handler handler, final KeyEvent event) {
++        if ((event.getFlags() & KeyEvent.FLAG_FROM_SYSTEM) != 0
++                && event.getDeviceId() == KeyCharacterMap.VIRTUAL_KEYBOARD) {
++            return 0;
++        }
++
++        final int scanCode = event.getScanCode();
++        if (!isMappedScanCode(scanCode)) {
++            return 0;
++        }
++
++        final ContentResolver cr = context.getContentResolver();
++
++        if (Settings.Global.getInt(cr, "hw_key_detect_mode", 0) == 1) {
++            return 0;
++        }
++
++        final String prefix = keyPrefix(scanCode);
++        final int shortAction = Settings.Global.getInt(
++                cr, prefix + "_short", defaultShortAction(scanCode));
++        final int longAction = Settings.Global.getInt(
++                cr, prefix + "_long", defaultLongAction(scanCode));
++
++        if (shortAction == ACTION_RAW && longAction == ACTION_RAW) {
++            return 0;
++        }
++
++        final int action = event.getAction();
++        final int repeatCount = event.getRepeatCount();
++        final boolean hasLongAction = (longAction != ACTION_DISABLED && longAction != ACTION_RAW);
++
++        final long now = SystemClock.uptimeMillis();
++        if (action == KeyEvent.ACTION_DOWN) {
++            if (repeatCount == 0) {
++                if (scanCode == SCAN_CENTER) {
++                    if (sPendingRelease.get(scanCode) != null) {
++                        cancelPendingRelease(handler, scanCode);
++                        return -1;
++                    }
++                    if (now - sLastCenterCompleteMs < CENTER_COOLDOWN_MS) {
++                        return -1;
++                    }
++                }
++                sLongPressFired.put(scanCode, Boolean.FALSE);
++                cancelLongPress(handler, scanCode);
++                if (!hasLongAction) {
++                    sLongPressFired.put(scanCode, Boolean.TRUE);
++                    executeAction(pwm, context, handler, shortAction, event.getKeyCode());
++                    if (scanCode == SCAN_CENTER) {
++                        sLastCenterCompleteMs = SystemClock.uptimeMillis();
++                    }
++                } else {
++                    int timeoutMs = Settings.Global.getInt(
++                            cr, "hw_key_long_press_ms", DEFAULT_LONG_PRESS_MS);
++                    Runnable r = new Runnable() {
++                        @Override
++                        public void run() {
++                            sLongPressFired.put(scanCode, Boolean.TRUE);
++                            executeAction(pwm, context, handler, longAction, event.getKeyCode());
++                        }
++                    };
++                    sPendingLongPress.put(scanCode, r);
++                    handler.postDelayed(r, Math.max(150, timeoutMs));
++                }
++            }
++            return -1;
++        } else if (action == KeyEvent.ACTION_UP) {
++            if (scanCode == SCAN_CENTER) {
++                cancelPendingRelease(handler, scanCode);
++                final boolean canceled = event.isCanceled();
++                final int rawKeyCode = event.getKeyCode();
++                Runnable rel = new Runnable() {
++                    @Override
++                    public void run() {
++                        sPendingRelease.remove(scanCode);
++                        cancelLongPress(handler, scanCode);
++                        boolean fired = Boolean.TRUE.equals(sLongPressFired.get(scanCode));
++                        sLongPressFired.put(scanCode, Boolean.FALSE);
++                        if (!fired && !canceled) {
++                            executeAction(pwm, context, handler, shortAction, rawKeyCode);
++                        }
++                        sLastCenterCompleteMs = SystemClock.uptimeMillis();
++                    }
++                };
++                sPendingRelease.put(scanCode, rel);
++                handler.postDelayed(rel, CENTER_RELEASE_GLITCH_MS);
++                return -1;
++            }
++            cancelLongPress(handler, scanCode);
++            boolean fired = Boolean.TRUE.equals(sLongPressFired.get(scanCode));
++            sLongPressFired.put(scanCode, Boolean.FALSE);
++            if (!fired && !event.isCanceled()) {
++                executeAction(pwm, context, handler, shortAction, event.getKeyCode());
++            }
++            return -1;
++        }
++        return -1;
++    }
++
++    private static void cancelLongPress(Handler handler, int scanCode) {
++        Runnable existing = sPendingLongPress.get(scanCode);
++        if (existing != null) {
++            handler.removeCallbacks(existing);
++            sPendingLongPress.remove(scanCode);
++        }
++    }
++
++    private static void cancelPendingRelease(Handler handler, int scanCode) {
++        Runnable existing = sPendingRelease.get(scanCode);
++        if (existing != null) {
++            handler.removeCallbacks(existing);
++            sPendingRelease.remove(scanCode);
++        }
++    }
++
++    private static void executeAction(final PhoneWindowManager pwm, final Context context,
++            final Handler handler, int mappedAction, int rawKeyCode) {
++        switch (mappedAction) {
++            case ACTION_DISABLED:
++                break;
++            case ACTION_PAGE_UP:
++                injectKey(KeyEvent.KEYCODE_PAGE_UP);
++                break;
++            case ACTION_PAGE_DOWN:
++                injectKey(KeyEvent.KEYCODE_PAGE_DOWN);
++                break;
++            case ACTION_VOLUME_UP:
++                injectKey(KeyEvent.KEYCODE_VOLUME_UP);
++                break;
++            case ACTION_VOLUME_DOWN:
++                injectKey(KeyEvent.KEYCODE_VOLUME_DOWN);
++                break;
++            case ACTION_BACK:
++                injectKey(KeyEvent.KEYCODE_BACK);
++                break;
++            case ACTION_HOME:
++                if (pwm != null && handler != null) {
++                    handler.post(new Runnable() {
++                        @Override
++                        public void run() {
++                            pwm.launchHomeFromHotKey();
++                        }
++                    });
++                } else {
++                    injectKey(KeyEvent.KEYCODE_HOME);
++                }
++                break;
++            case ACTION_RECENTS:
++                injectKey(KeyEvent.KEYCODE_APP_SWITCH);
++                break;
++            case ACTION_MENU:
++                injectKey(KeyEvent.KEYCODE_MENU);
++                break;
++            case ACTION_TOGGLE_FRONTLIGHT:
++                toggleFrontlight(context);
++                break;
++            case ACTION_RAW:
++                injectKey(rawKeyCode);
++                break;
++            case ACTION_FRONTLIGHT_BRIGHTER:
++                stepFrontlightBrightness(context, 25);
++                break;
++            case ACTION_FRONTLIGHT_DIMMER:
++                stepFrontlightBrightness(context, -25);
++                break;
++            case ACTION_FRONTLIGHT_WARMER:
++                stepFrontlightColor(context, 1);
++                break;
++            case ACTION_FRONTLIGHT_COOLER:
++                stepFrontlightColor(context, -1);
++                break;
++            case ACTION_TOGGLE_INVERSION:
++                toggleColorInversion(context);
++                break;
++            case ACTION_ROTATE_SCREEN:
++                rotateScreen(context);
++                break;
++            case ACTION_SCREENSHOT:
++                injectKey(KeyEvent.KEYCODE_SYSRQ);
++                break;
++            case ACTION_SLEEP: {
++                PowerManager pm = context.getSystemService(PowerManager.class);
++                if (pm != null) {
++                    pm.goToSleep(SystemClock.uptimeMillis());
++                }
++                break;
++            }
++            case ACTION_TOGGLE_WIFI: {
++                WifiManager wm = (WifiManager) context.getApplicationContext()
++                        .getSystemService(Context.WIFI_SERVICE);
++                if (wm != null) {
++                    wm.setWifiEnabled(!wm.isWifiEnabled());
++                }
++                break;
++            }
++        }
++    }
++
++    private static void injectKey(int keyCode) {
++        long now = SystemClock.uptimeMillis();
++        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0,
++                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM,
++                InputDevice.SOURCE_KEYBOARD);
++        KeyEvent up = new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, 0,
++                KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM,
++                InputDevice.SOURCE_KEYBOARD);
++        InputManager.getInstance().injectInputEvent(down, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        InputManager.getInstance().injectInputEvent(up, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++    }
++
++    private static void toggleFrontlight(Context context) {
++        ContentResolver cr = context.getContentResolver();
++        int mode = Settings.System.getInt(cr, "front_light_mode", 1);
++        int curBright = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 100);
++        if (mode == 0 || curBright <= 1) {
++            int saved = Settings.Global.getInt(cr, "hw_saved_brightness", 120);
++            int savedColor = Settings.Global.getInt(cr, "hw_saved_brightness_color",
++                    Settings.System.getInt(cr, "screen_brightness_color", 0));
++            Settings.System.putInt(cr, "front_light_mode", 1);
++            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, Math.max(10, saved));
++            Settings.System.putInt(cr, "screen_brightness_color", savedColor);
++        } else {
++            Settings.Global.putInt(cr, "hw_saved_brightness", curBright);
++            Settings.Global.putInt(cr, "hw_saved_brightness_color",
++                    Settings.System.getInt(cr, "screen_brightness_color", 0));
++            Settings.System.putInt(cr, "front_light_mode", 0);
++            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, 1);
++        }
++    }
++
++    private static void stepFrontlightBrightness(Context context, int delta) {
++        ContentResolver cr = context.getContentResolver();
++        int mode = Settings.System.getInt(cr, "front_light_mode", 1);
++        int cur = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 100);
++        if (delta > 0 && (mode == 0 || cur <= 1)) {
++            Settings.System.putInt(cr, "front_light_mode", 1);
++            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, Math.min(255, Math.max(10, delta)));
++            return;
++        }
++        int next = Math.max(1, Math.min(255, cur + delta));
++        if (next <= 1) {
++            Settings.System.putInt(cr, "front_light_mode", 0);
++            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, 1);
++        } else {
++            Settings.System.putInt(cr, "front_light_mode", 1);
++            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, next);
++        }
++    }
++
++    private static void stepFrontlightColor(Context context, int delta) {
++        ContentResolver cr = context.getContentResolver();
++        int cur = Settings.System.getInt(cr, "screen_brightness_color", 0);
++        int next = Math.max(0, Math.min(10, cur + delta));
++        Settings.System.putInt(cr, "screen_brightness_color", next);
++    }
++
++    private static void toggleColorInversion(Context context) {
++        ContentResolver cr = context.getContentResolver();
++        int cur = Settings.Secure.getInt(cr, Settings.Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED, 0);
++        Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED, cur == 0 ? 1 : 0);
++    }
++
++    private static void rotateScreen(Context context) {
++        ContentResolver cr = context.getContentResolver();
++        int cur = Settings.System.getInt(cr, Settings.System.USER_ROTATION, 1);
++        Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0);
++        Settings.System.putInt(cr, Settings.System.USER_ROTATION, (cur + 1) % 4);
++    }
++}
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index d3469c23..e42fd48a 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -543,8 +543,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     // have the orientation emulated.
+     private boolean mForceDefaultOrientation = false;
+ 
+-    int mUserRotationMode = WindowManagerPolicy.USER_ROTATION_FREE;
+-    int mUserRotation = Surface.ROTATION_0;
++    // [E70P74-AOSP] Default to locked portrait orientation (ro.sf.rotation=90 -> ROTATION_90)
++    int mUserRotationMode = WindowManagerPolicy.USER_ROTATION_LOCKED;
++        private static int getDefaultHardwareRotation() {
++        int rot = android.os.SystemProperties.getInt("ro.sf.rotation", 0);
++        if (rot == 90) return Surface.ROTATION_90;
++        if (rot == 180) return Surface.ROTATION_180;
++        if (rot == 270) return Surface.ROTATION_270;
++        return Surface.ROTATION_0;
++    }
++
++    int mUserRotation = getDefaultHardwareRotation();
+     boolean mAccelerometerDefault;
+ 
+     boolean mSupportAutoRotation;
+@@ -978,6 +987,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             resolver.registerContentObserver(Settings.Global.getUriFor(
+                     Settings.Global.POLICY_CONTROL), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(Settings.System.getUriFor(
++                    "navigation_bar_enabled"), false, this,
++                    UserHandle.USER_ALL);
+             updateSettings();
+         }
+ 
+@@ -1944,6 +1956,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         mEnableShiftMenuBugReports = "1".equals(SystemProperties.get("ro.debuggable"));
+         mSupportAutoRotation = mContext.getResources().getBoolean(
+                 com.android.internal.R.bool.config_supportAutoRotation);
++            mSupportAutoRotation = true; // honor USER_ROTATION_LOCKED
+         mLidOpenRotation = readRotation(
+                 com.android.internal.R.integer.config_lidOpenRotation);
+         mCarDockRotation = readRotation(
+@@ -2244,6 +2257,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         } else if ("0".equals(navBarOverride)) {
+             mHasNavigationBar = true;
+         }
++        mHasNavigationBar = Settings.System.getIntForUser(mContext.getContentResolver(),
++                "navigation_bar_enabled", mHasNavigationBar ? 1 : 0,
++                UserHandle.USER_CURRENT) != 0;
+ 
+         // For demo purposes, allow the rotation of the HDMI display to be controlled.
+         // By default, HDMI locks rotation to landscape.
+@@ -2325,9 +2341,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             }
+ 
+             // Configure rotation lock.
++            int defaultHardwareRot = getDefaultHardwareRotation();
+             int userRotation = Settings.System.getIntForUser(resolver,
+-                    Settings.System.USER_ROTATION, Surface.ROTATION_0,
++                    Settings.System.USER_ROTATION, defaultHardwareRot,
+                     UserHandle.USER_CURRENT);
++            if (defaultHardwareRot != Surface.ROTATION_0 && userRotation == Surface.ROTATION_0) {
++                userRotation = defaultHardwareRot;
++            }
+             if (mUserRotation != userRotation) {
+                 mUserRotation = userRotation;
+                 updateRotation = true;
+@@ -2364,6 +2384,21 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             if (mImmersiveModeConfirmation != null) {
+                 mImmersiveModeConfirmation.loadSetting(mCurrentUserId);
+             }
++            boolean defaultNavBar = mContext.getResources().getBoolean(
++                    com.android.internal.R.bool.config_showNavigationBar);
++            String navBarOverride = SystemProperties.get("qemu.hw.mainkeys");
++            if ("1".equals(navBarOverride)) {
++                defaultNavBar = false;
++            } else if ("0".equals(navBarOverride)) {
++                defaultNavBar = true;
++            }
++            boolean hasNavBar = Settings.System.getIntForUser(resolver,
++                    "navigation_bar_enabled", defaultNavBar ? 1 : 0,
++                    UserHandle.USER_CURRENT) != 0;
++            if (mHasNavigationBar != hasNavBar) {
++                mHasNavigationBar = hasNavBar;
++                updateRotation = true;
++            }
+         }
+         synchronized (mWindowManagerFuncs.getWindowManagerLock()) {
+             PolicyControl.reloadFromSetting(mContext);
+@@ -3339,6 +3374,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         final boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+         final boolean canceled = event.isCanceled();
+ 
++
+         if (DEBUG_INPUT) {
+             Log.d(TAG, "interceptKeyTi keyCode=" + keyCode + " down=" + down + " repeatCount="
+                     + repeatCount + " keyguardOn=" + keyguardOn + " mHomePressed=" + mHomePressed
+@@ -6003,6 +6039,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             return result;
+         }
+ 
++        if (interactive && !isInjected
++                && HardwareKeyMapper.handleKey(this, mContext, mHandler, event) != 0) {
++            return 0;
++        }
++
+         boolean useHapticFeedback = down
+                 && (policyFlags & WindowManagerPolicy.FLAG_VIRTUAL) != 0
+                 && event.getRepeatCount() == 0;
+@@ -7088,9 +7129,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                         );
+         }
+ 
+-        if (mForceDefaultOrientation) {
++                if (mForceDefaultOrientation) {
+             return Surface.ROTATION_0;
+         }
++        if (mUserRotationMode == WindowManagerPolicy.USER_ROTATION_LOCKED) {
++            return mUserRotation;
++        }
+ 
+         synchronized (mLock) {
+             int sensorRotation = mOrientationListener.getProposedRotation(); // may be -1
+diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
+index f84b20c0..4fa0d99a 100644
+--- a/services/core/java/com/android/server/power/PowerManagerService.java
++++ b/services/core/java/com/android/server/power/PowerManagerService.java
+@@ -131,6 +131,14 @@ public final class PowerManagerService extends SystemService
+     private static final int MSG_SCREEN_BRIGHTNESS_BOOST_TIMEOUT = 3;
+     // Message: Polling to look for long held wake locks.
+     private static final int MSG_CHECK_FOR_LONG_WAKELOCKS = 4;
++    // [E70P74-AOSP] Message: Re-evaluate between-page auto-suspend after EPD XON & network settle.
++    private static final int MSG_BETWEEN_PAGE_SUSPEND_CHECK = 5;
++
++    private static final int BETWEEN_PAGE_SUSPEND_OFF = 0;
++    private static final int BETWEEN_PAGE_SUSPEND_READING = 1;
++    private static final int BETWEEN_PAGE_SUSPEND_ALL = 2;
++    private static final long BETWEEN_PAGE_IDLE_DELAY_MS = 8000L;
++    private static final long BETWEEN_PAGE_MAX_NET_BYTES_PER_SEC = 2048L;
+ 
+     // Dirty bit: mWakeLocks changed
+     private static final int DIRTY_WAKE_LOCKS = 1 << 0;
+@@ -240,6 +248,7 @@ public final class PowerManagerService extends SystemService
+     private SettingsObserver mSettingsObserver;
+     private DreamManagerInternal mDreamManager;
+     private Light mAttentionLight;
++    private Light mFrontlightColorLight;
+ 
+     private final Object mLock = LockGuard.installNewLock(LockGuard.INDEX_POWER);
+ 
+@@ -323,6 +332,14 @@ public final class PowerManagerService extends SystemService
+     // True if the display suspend blocker has been acquired.
+     private boolean mHoldingDisplaySuspendBlocker;
+ 
++    // [E70P74-AOSP] Between-page auto-suspend state.
++    private int mBetweenPageSuspendMode = BETWEEN_PAGE_SUSPEND_READING;
++    private int mFrontlightBrightnessColor = 0;
++    private long mLastAutoSuspendExitTime;
++    private long mLastNetSampleTime;
++    private long mLastNetBytes;
++    private long mNetIdleStartTime;
++
+     // True if systemReady() has been called.
+     private boolean mSystemReady;
+ 
+@@ -747,6 +764,8 @@ public final class PowerManagerService extends SystemService
+ 
+             mLightsManager = getLocalService(LightsManager.class);
+             mAttentionLight = mLightsManager.getLight(LightsManager.LIGHT_ID_ATTENTION);
++            // [E70P74-AOSP] Stock lights.virgo.so maps LIGHT_ID_NOTIFICATIONS to lm3630a_led/color
++            mFrontlightColorLight = mLightsManager.getLight(LightsManager.LIGHT_ID_NOTIFICATIONS);
+ 
+             // Initialize display power management.
+             mDisplayManagerInternal.initPowerManagement(
+@@ -776,6 +795,9 @@ public final class PowerManagerService extends SystemService
+         resolver.registerContentObserver(Settings.System.getUriFor(
+                 Settings.System.SCREEN_OFF_TIMEOUT),
+                 false, mSettingsObserver, UserHandle.USER_ALL);
++        resolver.registerContentObserver(Settings.System.getUriFor(
++                "between_page_suspend_mode"),
++                false, mSettingsObserver, UserHandle.USER_ALL);
+         resolver.registerContentObserver(Settings.Secure.getUriFor(
+                 Settings.Secure.SLEEP_TIMEOUT),
+                 false, mSettingsObserver, UserHandle.USER_ALL);
+@@ -900,6 +922,12 @@ public final class PowerManagerService extends SystemService
+         mScreenOffTimeoutSetting = Settings.System.getIntForUser(resolver,
+                 Settings.System.SCREEN_OFF_TIMEOUT, DEFAULT_SCREEN_OFF_TIMEOUT,
+                 UserHandle.USER_CURRENT);
++        mBetweenPageSuspendMode = Settings.System.getIntForUser(resolver,
++                "between_page_suspend_mode", BETWEEN_PAGE_SUSPEND_READING,
++                UserHandle.USER_CURRENT);
++        mFrontlightBrightnessColor = Settings.System.getIntForUser(resolver,
++                "screen_brightness_color", 0,
++                UserHandle.USER_CURRENT);
+         mSleepTimeoutSetting = Settings.Secure.getIntForUser(resolver,
+                 Settings.Secure.SLEEP_TIMEOUT, DEFAULT_SLEEP_TIMEOUT,
+                 UserHandle.USER_CURRENT);
+@@ -2618,25 +2646,89 @@ public final class PowerManagerService extends SystemService
+         if (!mDisplayReady) {
+             return true;
+         }
++        if (mScreenBrightnessBoostInProgress) {
++            return true;
++        }
+         if (mDisplayPowerRequest.isBrightOrDim()) {
+-            // If we asked for the screen to be on but it is off due to the proximity
+-            // sensor then we may suspend but only if the configuration allows it.
+-            // On some hardware it may not be safe to suspend because the proximity
+-            // sensor may not be correctly configured as a wake-up source.
+             if (!mDisplayPowerRequest.useProximitySensor || !mProximityPositive
+                     || !mSuspendWhenScreenOffDueToProximityConfig) {
++                if (shouldAllowBetweenPageSuspendLocked()) {
++                    return false;
++                }
+                 return true;
+             }
+         }
+-        if (mScreenBrightnessBoostInProgress) {
+-            return true;
+-        }
+         // Let the system suspend if the screen is off or dozing.
+         return false;
+     }
+ 
++    private boolean shouldAllowBetweenPageSuspendLocked() {
++        if (!mDecoupleHalAutoSuspendModeFromDisplayConfig || mWakefulness != WAKEFULNESS_AWAKE) {
++            return false;
++        }
++        if (mBetweenPageSuspendMode == BETWEEN_PAGE_SUSPEND_OFF) {
++            return false;
++        }
++        if (mBetweenPageSuspendMode == BETWEEN_PAGE_SUSPEND_READING
++                && (mWakeLockSummary & WAKE_LOCK_STAY_AWAKE) == 0) {
++            return false;
++        }
++        final long now = SystemClock.uptimeMillis();
++        long lastActive = Math.max(mLastWakeTime, mLastAutoSuspendExitTime);
++        lastActive = Math.max(lastActive, mLastUserActivityTime);
++        lastActive = Math.max(lastActive, mLastUserActivityTimeNoChangeLights);
++
++        long curBytes = Math.max(0L, android.net.TrafficStats.getTotalRxBytes())
++                + Math.max(0L, android.net.TrafficStats.getTotalTxBytes());
++        if (mLastNetSampleTime == 0L || lastActive > mLastNetSampleTime) {
++            mLastNetSampleTime = now;
++            mLastNetBytes = curBytes;
++            mNetIdleStartTime = 0L;
++        } else {
++            long dt = now - mLastNetSampleTime;
++            if (dt >= 1000L) {
++                long deltaBytes = Math.max(0L, curBytes - mLastNetBytes);
++                long bytesPerSec = (deltaBytes * 1000L) / dt;
++                mLastNetSampleTime = now;
++                mLastNetBytes = curBytes;
++                if (bytesPerSec > BETWEEN_PAGE_MAX_NET_BYTES_PER_SEC) {
++                    mNetIdleStartTime = 0L;
++                    scheduleBetweenPageSuspendCheckLocked(now + 1500L);
++                    return false;
++                } else if (mNetIdleStartTime == 0L) {
++                    mNetIdleStartTime = now - dt;
++                }
++            }
++        }
++
++        long idleRemaining = (lastActive + BETWEEN_PAGE_IDLE_DELAY_MS) - now;
++        if (idleRemaining > 0L) {
++            scheduleBetweenPageSuspendCheckLocked(now + idleRemaining);
++            return false;
++        }
++        long netQuiet = (mNetIdleStartTime > 0L) ? (now - mNetIdleStartTime) : 0L;
++        if (netQuiet < BETWEEN_PAGE_IDLE_DELAY_MS) {
++            long waitMs = Math.max(1000L, BETWEEN_PAGE_IDLE_DELAY_MS - netQuiet);
++            scheduleBetweenPageSuspendCheckLocked(now + waitMs);
++            return false;
++        }
++        mHandler.removeMessages(MSG_BETWEEN_PAGE_SUSPEND_CHECK);
++        return true;
++    }
++
++    private void scheduleBetweenPageSuspendCheckLocked(long whenUptimeMillis) {
++        mHandler.removeMessages(MSG_BETWEEN_PAGE_SUSPEND_CHECK);
++        Message msg = mHandler.obtainMessage(MSG_BETWEEN_PAGE_SUSPEND_CHECK);
++        msg.setAsynchronous(true);
++        mHandler.sendMessageAtTime(msg, whenUptimeMillis);
++    }
++
+     private void setHalAutoSuspendModeLocked(boolean enable) {
+         if (enable != mHalAutoSuspendModeEnabled) {
++            if (!enable) {
++                mLastAutoSuspendExitTime = SystemClock.uptimeMillis();
++                setFrontlightBrightnessColorInternal(mFrontlightBrightnessColor);
++            }
+             if (DEBUG) {
+                 Slog.d(TAG, "Setting HAL auto-suspend mode to " + enable);
+             }
+@@ -3085,6 +3177,17 @@ public final class PowerManagerService extends SystemService
+         }
+     }
+ 
++    private void setFrontlightBrightnessColorInternal(int color) {
++        int level = Math.max(0, Math.min(10, color));
++        mFrontlightBrightnessColor = level;
++        if (mFrontlightColorLight != null) {
++            // [E70P74-AOSP] LightsService derives brightness via (77*R + 150*G + 29*B) >> 8;
++            // packing level (0..10) into R, G, and B yields exact target brightness = level (0..10).
++            int rgb = (level << 16) | (level << 8) | level;
++            mFrontlightColorLight.setColor(rgb);
++        }
++    }
++
+     private void setTemporaryScreenBrightnessSettingOverrideInternal(int brightness) {
+         synchronized (mLock) {
+             if (mTemporaryScreenBrightnessSettingOverride != brightness) {
+@@ -3853,6 +3956,11 @@ public final class PowerManagerService extends SystemService
+                 case MSG_CHECK_FOR_LONG_WAKELOCKS:
+                     checkForLongWakeLocks();
+                     break;
++                case MSG_BETWEEN_PAGE_SUSPEND_CHECK:
++                    synchronized (mLock) {
++                        updatePowerStateLocked();
++                    }
++                    break;
+             }
+         }
+     }
+@@ -4529,6 +4637,18 @@ public final class PowerManagerService extends SystemService
+          *
+          * @see android.provider.Settings.System#SCREEN_BRIGHTNESS
+          */
++        @Override // Binder call
++        public void setFrontlightBrightnessColor(int color) {
++            mContext.enforceCallingOrSelfPermission(
++                    android.Manifest.permission.DEVICE_POWER, null);
++            final long ident = Binder.clearCallingIdentity();
++            try {
++                setFrontlightBrightnessColorInternal(color);
++            } finally {
++                Binder.restoreCallingIdentity(ident);
++            }
++        }
++
+         @Override // Binder call
+         public void setTemporaryScreenBrightnessSettingOverride(int brightness) {
+             mContext.enforceCallingOrSelfPermission(
+diff --git a/services/core/java/com/android/server/wm/TaskSnapshotController.java b/services/core/java/com/android/server/wm/TaskSnapshotController.java
+index a1868e6f..877afa08 100644
+--- a/services/core/java/com/android/server/wm/TaskSnapshotController.java
++++ b/services/core/java/com/android/server/wm/TaskSnapshotController.java
+@@ -255,6 +255,9 @@ class TaskSnapshotController {
+ 
+     @VisibleForTesting
+     int getSnapshotMode(Task task) {
++        // [E70P74-AOSP] Disable task snapshot capture to reduce E-Ink memory overhead and stale buffers
++        if (true) return SNAPSHOT_MODE_NONE;
++
+         final AppWindowToken topChild = task.getTopChild();
+         if (StackId.isHomeOrRecentsStack(task.mStack.mStackId)) {
+             return SNAPSHOT_MODE_NONE;

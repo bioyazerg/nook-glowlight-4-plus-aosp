@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eink_display_settings_title">E-ink display settings</string>
+    <string name="eink_display_settings_summary">Contrast and dithering threshold</string>
+    <string name="eink_contrast_title">Contrast</string>
+    <string name="eink_contrast_summary">Adjust E-ink gamma curve</string>
+    <string name="eink_dither_title">Dithering threshold</string>
+    <string name="eink_dither_summary">Adjust E-ink whiteness threshold</string>
+    <string name="eink_reset_title">Reset to defaults</string>
+    <string name="eink_reset_summary">Restore factory contrast and dithering values</string>
+</resources>

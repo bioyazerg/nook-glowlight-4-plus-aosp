@@ -1,0 +1,24 @@
+diff --git a/libwifi_system_iface/include/wifi_system/interface_tool.h b/libwifi_system_iface/include/wifi_system/interface_tool.h
+index aabdd9a..e285ae8 100644
+--- a/libwifi_system_iface/include/wifi_system/interface_tool.h
++++ b/libwifi_system_iface/include/wifi_system/interface_tool.h
+@@ -37,6 +37,7 @@ class InterfaceTool {
+   // WiFi interface.  Prefer this form if you're hardcoding "wlan0" to help us
+   // identify all the places we are hardcoding the name of the wifi interface.
+   virtual bool SetWifiUpState(bool request_up);
++  virtual bool SetP2pUpState(bool up);
+ 
+ };  // class InterfaceTool
+ 
+diff --git a/libwifi_system_iface/interface_tool.cpp b/libwifi_system_iface/interface_tool.cpp
+index f0d40ef..12e60a1 100644
+--- a/libwifi_system_iface/interface_tool.cpp
++++ b/libwifi_system_iface/interface_tool.cpp
+@@ -105,3 +105,7 @@ bool InterfaceTool::SetWifiUpState(bool request_up) {
+ 
+ }  // namespace wifi_system
+ }  // namespace android
++
++bool android::wifi_system::InterfaceTool::SetP2pUpState(bool /* up */) {
++return true;
++}

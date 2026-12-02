@@ -1,0 +1,6 @@
+# Barnes & Noble E70P74 GPIO keys (soc@03000000:gpio-keys)
+key 102   HOME
+key 191   PAGE_UP
+key 194   PAGE_DOWN
+key 192   PAGE_UP
+key 193   PAGE_DOWN

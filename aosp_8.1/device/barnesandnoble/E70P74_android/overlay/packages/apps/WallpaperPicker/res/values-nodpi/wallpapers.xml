@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="wallpapers" translatable="false">
+        <item>default_wallpaper</item>
+        <item>wp_01</item>
+        <item>wp_02</item>
+        <item>wp_03</item>
+        <item>wp_04</item>
+        <item>wp_05</item>
+        <item>wp_06</item>
+        <item>wp_07</item>
+        <item>wp_08</item>
+        <item>wp_09</item>
+        <item>wp_10</item>
+        <item>wp_11</item>
+    </string-array>
+</resources>

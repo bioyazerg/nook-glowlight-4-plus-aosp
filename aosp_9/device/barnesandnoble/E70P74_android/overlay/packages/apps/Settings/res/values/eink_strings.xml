@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eink_display_settings_title">E-ink display settings</string>
+    <string name="eink_display_settings_summary">Contrast, dithering threshold, and between-page deep sleep</string>
+    <string name="eink_contrast_title">Contrast</string>
+    <string name="eink_contrast_summary">Adjust E-ink gamma curve</string>
+    <string name="eink_dither_title">Dithering threshold</string>
+    <string name="eink_dither_summary">Adjust E-ink whiteness threshold</string>
+    <string name="eink_reset_title">Reset to defaults</string>
+    <string name="eink_reset_summary">Restore factory contrast and dithering values</string>
+    <string name="between_page_suspend_delay_title">Between-page sleep delay</string>
+    <string name="between_page_suspend_delay_dialog_title">Idle delay before sleep (5–600 seconds)</string>
+    <string name="between_page_suspend_delay_summary">%d seconds</string>
+</resources>

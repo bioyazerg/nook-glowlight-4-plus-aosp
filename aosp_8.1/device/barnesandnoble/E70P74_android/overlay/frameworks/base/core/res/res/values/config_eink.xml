@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [E70P74-AOSP] Disable translucent decor scrims, enable Night Light amber frontlight, and configure Reboot menu -->
+<resources>
+    <bool name="config_enableTranslucentDecor">false</bool>
+    <bool name="config_nightDisplayAvailable">true</bool>
+    <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
+    <string-array name="config_globalActionsList">
+        <item>power</item>
+        <item>restart</item>
+    </string-array>
+</resources>

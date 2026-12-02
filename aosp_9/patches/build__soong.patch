@@ -1,0 +1,59 @@
+diff --git a/cc/config/arm_device.go b/cc/config/arm_device.go
+index cad1b16..a09798f 100644
+--- a/cc/config/arm_device.go
++++ b/cc/config/arm_device.go
+@@ -34,9 +34,19 @@ var (
+ 	armCppflags = []string{}
+ 
+ 	armLdflags = []string{
+-		"-Wl,--icf=safe",
++		// Toolchain workaround for building AOSP 9 on modern Linux hosts where AOSP's
++		// prebuilt ld.gold fails or lacks compatible host libraries:
++		//   - Force GNU ld.bfd (-fuse-ld=bfd) with Linux EABI emulation (armelf_linux_eabi).
++		//   - Disable --icf=safe, which is a gold/lld-specific identical code folding flag
++		//     unsupported by binutils ld.bfd.
++		//   - Note: ARM32 ld.bfd defaults to a 64 KB (0x10000) max page size and omits a
++		//     standalone PT_PHDR when the first PT_LOAD covers offset 0x0; Bionic's
++		//     get_elf_exec_load_bias() handles this as long as pre-relocation bootstrap
++		//     code avoids .got/.bss indirections.
++//		"-Wl,--icf=safe", // Compiling errors
+ 		"-Wl,--hash-style=gnu",
+-		"-Wl,-m,armelf",
++		"-Wl,-m,armelf_linux_eabi",
++		"-fuse-ld=bfd",
+ 	}
+ 
+ 	armArmCflags = []string{
+diff --git a/cc/config/global.go b/cc/config/global.go
+index 7a2aa80..7b1c306 100644
+--- a/cc/config/global.go
++++ b/cc/config/global.go
+@@ -83,7 +83,10 @@ var (
+ 		"-Wl,-z,now",
+ 		"-Wl,--build-id=md5",
+ 		"-Wl,--warn-shared-textrel",
+-		"-Wl,--fatal-warnings",
++				// Relax --fatal-warnings when linking with GNU ld.bfd, which emits non-fatal
++		// compatibility warnings (e.g., ELF segment/section alignment or version-script
++		// notices) on AOSP's Clang-generated objects that ld.gold silently ignored.
++// "-Wl,--fatal-warnings",
+ 		"-Wl,--no-undefined-version",
+ 	}
+ 
+diff --git a/cmd/sbox/sbox.go b/cmd/sbox/sbox.go
+index 0af1886..cfb98cd 100644
+--- a/cmd/sbox/sbox.go
++++ b/cmd/sbox/sbox.go
+@@ -197,7 +197,11 @@ func run() error {
+ 
+ 	commandDescription := rawCommand
+ 
+-	cmd := exec.Command("bash", "-c", rawCommand)
++	scriptPath := filepath.Join(tempDir, "sbox_command.sh")
++	if err := ioutil.WriteFile(scriptPath, []byte(rawCommand), 0700); err != nil {
++		return err
++	}
++	cmd := exec.Command("/bin/bash", scriptPath)
+ 	cmd.Stdin = os.Stdin
+ 	cmd.Stdout = os.Stdout
+ 	cmd.Stderr = os.Stderr

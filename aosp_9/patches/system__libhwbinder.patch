@@ -1,0 +1,14 @@
+diff --git a/Android.bp b/Android.bp
+index 4214d85..111e064 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -69,8 +69,7 @@ cc_library {
+     name: "libhwbinder",
+     defaults: [
+         "libhwbinder_defaults",
+-        "hwbinder_pgo",
+-        "hwbinder_lto"
++        "hwbinder_lto",
+     ],
+ }
+ 
