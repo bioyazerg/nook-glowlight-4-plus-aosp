@@ -5,16 +5,17 @@ Patched Allwinner `sun8iw15p1` (B300) `TOC1` bootloader image for the **Barnes &
 ## What Was Changed
 
 * **Hardware Button Debounce (`debounce-interval = <20>`):** Increases the `gpio-keys` debounce window in the embedded device tree from the 5 ms default to 20 ms to eliminate duplicate page-turn and button bounce events during boot and early kernel init.
-* **Valid Allwinner `TOC1` Checksum:** Recomputed the 32-bit additive header checksum (`add_sum = 0x993973b8`) across the exact `valid_len` payload (`1,032,192` bytes / `2,016` sectors).
+* **Valid Allwinner `TOC1` Checksum:** Recomputed the 32-bit additive header checksum (`add_sum = 0xfa268fb4`) across the exact `valid_len` payload (`1,032,192` bytes / `2,016` sectors).
 
-## Binary Details & Checksum
+## Binary Details & Checksums
 
 | Property | Value |
 | :--- | :--- |
 | **File** | `u-boot.fex` |
 | **Size** | `1,032,192` bytes (`2,016` x 512-byte sectors) |
 | **eMMC Target** | `/dev/block/mmcblk0` at sector `32800` (`16,400 KiB` offset) |
-| **SHA-256** | `631a4322709af02388efcffdffc7513ac9203240beaa2e357f2d10f7f325451a` |
+| **Patched SHA-256** | `c249eb75df2ad0b41a4a9f9dd25207def9dfc7a9066193c5473df972187e9364` |
+| **Stock SHA-256 (`update.zip`)** | `631a4322709af02388efcffdffc7513ac9203240beaa2e357f2d10f7f325451a` |
 
 Verify integrity locally before flashing:
 
@@ -38,4 +39,4 @@ sha256sum -c SHA256SUMS
    adb shell "dd if=/tmp/u-boot.fex of=/dev/block/mmcblk0 bs=512 seek=32800 conv=fsync"
    adb shell "dd if=/dev/block/mmcblk0 bs=512 skip=32800 count=2016 | sha256sum"
    ```
-3. Confirm the printed hash matches `631a4322709af02388efcffdffc7513ac9203240beaa2e357f2d10f7f325451a` before rebooting.
+3. Confirm the printed hash matches `c249eb75df2ad0b41a4a9f9dd25207def9dfc7a9066193c5473df972187e9364` before rebooting.
