@@ -25,7 +25,9 @@ sha256sum -c SHA256SUMS
 
 ## Safe Flashing Instructions (ADB / TWRP)
 
-> **Warning:** Writing a corrupt or truncated bootloader to sector 32800 will prevent the device from booting. Always verify the SHA-256 checksum both before writing and by reading the sectors back prior to rebooting.
+> **WARNING: Bootloader Raw Sector Write Safety**
+>
+> Always verify that `u-boot.fex` is exactly **1,032,192 bytes** (`SHA-256: c249eb75df2ad0b41a4a9f9dd25207def9dfc7a9066193c5473df972187e9364`) and that `dd` targets `/dev/block/mmcblk0` with `bs=512 seek=32800`. Writing to a wrong offset or flashing a truncated file will prevent the device from booting.
 
 1. Push the verified binary to the device and back up the current bootloader:
    ```sh
