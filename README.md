@@ -41,11 +41,66 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
 
 ## Applying Patches & Building
 
-1. Copy `device/barnesandnoble/E70P74_android` from `aosp_8.1/` or `aosp_9/` into your matching AOSP source tree.
-2. Apply each `.patch` file in `patches/` to its corresponding AOSP sub-repository (e.g., `frameworks__base.patch` -> `frameworks/base`).
-3. Initialize the build environment and compile:
-   ```sh
-   source build/envsetup.sh
-   lunch aosp_E70P74_android-userdebug
-   make -j$(nproc)
-   ```
+Set `AOSP_DIR` to your AOSP source root, `REPO_DIR` to your local clone of this repository, and `VER` to either `aosp_8.1` or `aosp_9`:
+
+```sh
+export AOSP_DIR=/path/to/aosp
+export REPO_DIR=/path/to/nook-glowlight-4-plus-aosp
+export VER=aosp_9   # or aosp_8.1
+```
+
+### 1. Copy the Device Tree
+
+```sh
+mkdir -p "$AOSP_DIR/device/barnesandnoble"
+cp -r "$REPO_DIR/$VER/device/barnesandnoble/E70P74_android" "$AOSP_DIR/device/barnesandnoble/"
+```
+
+### 2. Apply All Sub-Repository Patches
+
+Each filename in `$VER/patches/` encodes its target AOSP sub-repository by replacing `/` with `__` (for example, `frameworks__opt__net__wifi.patch` targets `frameworks/opt/net/wifi`). Run a dry-run check first, then apply all patches:
+
+```sh
+# 1. Dry-run verification across all target repositories
+for p in "$REPO_DIR/$VER/patches/"*.patch; do
+  rel="$(basename "$p" .patch | sed 's/__/\//g')"
+  git -C "$AOSP_DIR/$rel" apply --check "$p" || exit 1
+done
+
+# 2. Apply all patches
+for p in "$REPO_DIR/$VER/patches/"*.patch; do
+  rel="$(basename "$p" .patch | sed 's/__/\//g')"
+  echo "Applying $(basename "$p") -> $rel"
+  git -C "$AOSP_DIR/$rel" apply "$p"
+done
+```
+
+*(If a sub-repository is not initialized as a Git repo, use `patch -d "$AOSP_DIR/$rel" -p1 --dry-run < "$p"` and `patch -d "$AOSP_DIR/$rel" -p1 < "$p"`.)*
+
+### 3. Cherry-Picking a Single File from a Patch
+
+To port a single file change (for example, `HardwareKeyMapper.java` from `frameworks__base.patch`) into another branch or ROM without applying the entire multi-file patch, filter with `git apply --include`:
+
+```sh
+cd "$AOSP_DIR/frameworks/base"
+
+# Preview which files exist inside the patch
+git apply --stat "$REPO_DIR/$VER/patches/frameworks__base.patch"
+
+# Test and apply only HardwareKeyMapper.java
+git apply --check --include="services/core/java/com/android/server/policy/HardwareKeyMapper.java" \
+  "$REPO_DIR/$VER/patches/frameworks__base.patch"
+git apply --include="services/core/java/com/android/server/policy/HardwareKeyMapper.java" \
+  "$REPO_DIR/$VER/patches/frameworks__base.patch"
+```
+
+To pick individual hunks interactively from a file, add `-i` (`git apply -i --include=...`).
+
+### 4. Build AOSP
+
+```sh
+cd "$AOSP_DIR"
+source build/envsetup.sh
+lunch aosp_E70P74_android-userdebug
+make -j$(nproc)
+```
