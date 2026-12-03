@@ -44,12 +44,16 @@ on property:sys.boot_completed=1
     write /sys/devices/system/cpu/cpu1/cpufreq/scaling_governor interactive
     write /sys/devices/system/cpu/cpu2/cpufreq/scaling_governor interactive
     write /sys/devices/system/cpu/cpu3/cpufreq/scaling_governor interactive
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 1512000
+    write /sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq 1512000
+    write /sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq 1512000
+    write /sys/devices/system/cpu/cpu3/cpufreq/scaling_max_freq 1512000
     # --- 2. Interactive governor parameters ---
-    write /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq 1008000
-    write /sys/devices/system/cpu/cpufreq/interactive/min_sample_time 80000
-    write /sys/devices/system/cpu/cpufreq/interactive/timer_rate 70000
-    write /sys/devices/system/cpu/cpufreq/interactive/go_hispeed_load 99
-    write /sys/devices/system/cpu/cpufreq/interactive/target_loads 95
+    write /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq 1512000
+    write /sys/devices/system/cpu/cpufreq/interactive/min_sample_time 40000
+    write /sys/devices/system/cpu/cpufreq/interactive/timer_rate 20000
+    write /sys/devices/system/cpu/cpufreq/interactive/go_hispeed_load 75
+    write /sys/devices/system/cpu/cpufreq/interactive/target_loads 75
     # --- 3. Virtual memory / swappiness ---
     write /proc/sys/vm/swappiness 100
     # --- 4. I/O scheduler y readahead ---
@@ -78,17 +82,14 @@ on boot
     exec u:r:vendor_modprobe:s0 root root -- /vendor/bin/toybox_vendor rmmod 8723ds
     exec u:r:vendor_modprobe:s0 root root -- /vendor/bin/toybox_vendor insmod /vendor/modules/8723ds.ko ifname=wlan0 if2name=p2p0 rtw_channel_plan=0x34 rtw_power_mgnt=1 rtw_ips_mode=1 rtw_lps_level=1
 
-# [E70P74-AOSP] CPU hotplug, unused daemons, and background scan tuning
+# [E70P74-AOSP] Unused daemons and Wi-Fi battery sleep policy (1 = sleep on battery when screen off)
 on property:sys.boot_completed=1
-    write /sys/kernel/autohotplug/try_up_load 45
-    write /sys/kernel/autohotplug/try_down_load 20
-    write /sys/kernel/autohotplug/hold_last_up_us 500000
     stop cameraserver
     stop vendor.camera-provider-2-4
     stop ril-daemon
     exec - system system -- /system/bin/settings put global wifi_scan_always_enabled 0
     exec - system system -- /system/bin/settings put global ble_scan_always_enabled 0
-    exec - system system -- /system/bin/settings put global wifi_sleep_policy 0
+    exec - system system -- /system/bin/settings put global wifi_sleep_policy 1
 
 # [E70P74-AOSP] Override stock Oreo wpa_supplicant@1.0 with Pie wpa_supplicant@1.1
 service wpa_supplicant /vendor/bin/hw/wpa_supplicant \

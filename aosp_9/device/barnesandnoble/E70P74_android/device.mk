@@ -101,10 +101,11 @@ PRODUCT_PACKAGES += WallpaperPicker
 # CPU frequency & deep sleep residency utility
 PRODUCT_PACKAGES += cpuspy
 
-# --- AOSP 9 (Pie) VINTF & Size Overrides ---
+# --- AOSP 9 (Pie) VINTF & Dexpreopt Overrides (384 MB free on /system) ---
 PRODUCT_MINIMIZE_JAVA_DEBUG_INFO := true
-WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true
-DONT_DEXPREOPT_PREBUILTS := true
+WITH_DEXPREOPT := true
+WITH_DEXPREOPT_PIC := true
+DONT_DEXPREOPT_PREBUILTS := false
 
 # E-Ink responsiveness overrides
 PRODUCT_PROPERTY_OVERRIDES += \
@@ -112,7 +113,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
     persist.display.gu16_max_limit=32 \
     persist.sys.window_animation_scale=0 \
     persist.sys.transition_animation_scale=0 \
-    persist.sys.animator_duration_scale=0
+    persist.sys.animator_duration_scale=0 \
+    persist.log.tag.sunxihwc_eink=S
 
 PRODUCT_PACKAGES += \
     Launcher3Go
