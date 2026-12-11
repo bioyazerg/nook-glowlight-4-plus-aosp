@@ -1,4 +1,4 @@
-# NOOK Glowlight 4 Plus (`E70P74`) — Capacitive Home ("n") button architecture & fix notes
+# NOOK Glowlight 4 Plus (`E70P74`) — Capacitive home button ("n") architecture & fix notes
 
 This document records the complete hardware, kernel, bootloader/DTB, init, keylayout, and Android framework architecture governing the capacitive bezel **Home ("n") button** (`KEY 102` / `KEY_HOME`) on the Barnes & Noble NOOK GlowLight 4 Plus (`E70P74` / `E70P74_android`, Allwinner `sun8iw15p1`), along with all configurable parameters, applied defaults, modified files, and verification/recovery procedures.
 
