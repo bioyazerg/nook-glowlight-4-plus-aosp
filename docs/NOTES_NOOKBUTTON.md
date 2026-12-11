@@ -61,7 +61,7 @@ Three independent issues stacked together in the stock firmware:
 1. **0.3 s kernel DTB `debounce-interval` (`0x12c`):**
    - In the active Device Tree inside the Allwinner `sunxi-package` (TOC1) at eMMC sector `32800`, `soc@03000000/gpio-keys/home` defined `debounce-interval = <300>` miliseconds.
    - Linux's `gpio_keys` driver schedules a `mod_timer()` on **every** edge transition on `IRQ 34`. Any tap shorter than `0.3s`—or any hold with capacitive edge ripple—restarted the 0.3 s timer on each edge and was dropped completely before `gpio_keys` ever sampled `PL10`.
-2. **MSP430 coprocessor gating (`homepad_enable = 2`) & Hold Delay (`nkey_delay_count = 2`):**
+2. **MSP430 coprocessor gating (`homepad_enable = 2`) and hold delay (`nkey_delay_count = 2`):**
    - At boot (`~2.91s`), the kernel driver calls `msp430_homepad_enable()` and calibrates the pad, but Nook's native JNI library (`libhomekey.so` -> `Java_ntx_power_PowerManagerEx_nativesetHomeKeyState`) subsequently writes `2` to `/sys/class/i2c-dev/i2c-2/device/2-0043/homepad_enable`, preventing the MSP430 from pulsing `PL10`.
    - Simultaneously, `nkey_delay_count` defaulted to `2`. Per `vendor/etc/init/hw/init.device.rc` (`# N-KEY debounce time ; 125ms for one scale`), `2 × 125 ms = 0.25 s` of continuous contact was required inside the MSP430 before it would assert `PL10`, forcing hard, prolonged presses.
 3. **KeyLayout filename mismatch & framework bounce sensitivity:**
