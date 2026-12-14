@@ -1,6 +1,6 @@
 # NOOK GlowLight 4 Plus (`E70P74`) — AOSP 8.1 & 9 Device Trees
 
-Device trees, framework/system patches, vendor deltas, and bootloader resources for building AOSP 8.1 (Oreo) and AOSP 9 (Pie) on the **Barnes & Noble NOOK GlowLight 4 Plus (`E70P74` / `E70P74_android`)**.
+Device trees, framework/system patches, vendor deltas, and bootloader resources for building AOSP 8.1 (Oreo) and AOSP 9 (Pie) on the **Barnes & Noble NOOK Glowlight 4 Plus (`E70P74` / `E70P74_android`)**.
 
 ## Hardware Overview
 
@@ -104,3 +104,6 @@ source build/envsetup.sh
 lunch aosp_E70P74_android-userdebug
 make -j$(nproc)
 ```
+### 5. Acknowledgements
+Big thank you to:
+[@plateaukao](https://github.com/plateaukao/einkbro) for developing EInkBro, and [@thisIsTheFox](https://github.com/thisIsTheFoxe/SimpleKeyboard) for SimpleKeyboard, included both as more adequate default apps as prebuilts.
