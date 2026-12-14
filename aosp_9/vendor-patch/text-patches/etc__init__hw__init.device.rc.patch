@@ -1,0 +1,37 @@
+--- a/etc/init/hw/init.device.rc
++++ b/etc/init/hw/init.device.rc
+@@ -136,19 +136,18 @@
+ 		setprop ro.com.android.mobiledata "false"
+ 
+ #added by tommy 2019-05-28 for realtek begin
+-    exec u:r:vendor_modprobe:s0 root root -- /vendor/bin/toybox_vendor insmod /vendor/modules/8723ds.ko ifname=wlan0 if2name=p2p0 rtw_channel_plan=0x34
++    exec u:r:vendor_modprobe:s0 root root -- /vendor/bin/toybox_vendor insmod /vendor/modules/8723ds.ko ifname=wlan0 if2name=p2p0 rtw_channel_plan=0x34 rtw_power_mgnt=1 rtw_ips_mode=1 rtw_lps_level=1
+ 
+-service wpa_supplicant /system/vendor/bin/hw/wpa_supplicant \
+-    -ip2p0 -Dnl80211 -c/data/misc/wifi/p2p_supplicant.conf \
+-    -e/data/misc/wifi/entropy.bin -N \
+-    -iwlan0 -Dnl80211 -c/data/misc/wifi/wpa_supplicant.conf \
+-    -O/data/misc/wifi/sockets \
++# next block added by XSOARER
++service wpa_supplicant /vendor/bin/hw/wpa_supplicant \
++    -O/data/vendor/wifi/wpa/sockets \
+     -g@android:wpa_wlan0
++    interface android.hardware.wifi.supplicant@1.0::ISupplicant default
++    interface android.hardware.wifi.supplicant@1.1::ISupplicant default
+     socket wpa_wlan0 dgram 660 wifi wifi
+     class main
+     disabled
+     oneshot
+-#added by tommy 2019-05-13 for realtek end
+ 
+ # added by tommy 2019-09-19 for realtek begin
+ on property:sys.boot_completed=1
+@@ -256,3 +255,8 @@
+ 
+ #Added by Tommy 2019-06-03 End
+ 
++
++on post-fs-data
++    mkdir /data/vendor/wifi 0770 wifi wifi
++    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
++    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi

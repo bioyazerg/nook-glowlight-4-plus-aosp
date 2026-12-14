@@ -1,0 +1,43 @@
+--- a/build.prop
++++ b/build.prop
+@@ -53,14 +53,13 @@
+ dalvik.vm.foreground-heap-growth-multiplier=2.0
+ persist.enable_task_snapshots=false
+ persist.sys.gamma_correction=1
+-persist.sys.gamma_correction_enable=0
+ ro.sys.display_format=RGBA8888
+ persist.display.default_vsync_freq=16
+ persist.display.vsync_rect_mode_freq=30
+ persist.display.gu16_max_limit=12
+ ro.radio.noril=true
+ ro.frp.pst=/dev/block/by-name/frp
+-persist.sys.usb.config=mtp
++persist.sys.usb.config=adb
+ ro.adb.secure=0
+ ro.product.first_api_level=27
+ ro.sf.lcd_density=320
+@@ -69,8 +68,6 @@
+ dalvik.vm.dex2oat-threads=3
+ dalvik.vm.image-dex2oat-threads=4
+ dalvik.vm.dex2oat-flags=--no-watch-dog
+-dalvik.vm.jit.codecachesize=0
+-pm.dexopt.boot=verify-at-runtime
+ dalvik.vm.heapstartsize=8m
+ dalvik.vm.heaptargetutilization=0.75
+ dalvik.vm.heapminfree=512k
+@@ -86,10 +83,13 @@
+ persist.display.smart_backlight=1
+ persist.display.enhance_mode=0
+ ro.bn.ctm=true
+-ro.config.low_ram=true
+ ro.lmk.critical_upgrade=true
+ pm.dexopt.downgrade_after_inactive_days=10
+-pm.dexopt.shared=quicken
+ dalvik.vm.heapgrowthlimit=128m
+ dalvik.vm.heapsize=256m
+ 
++dalvik.vm.jit.codecachesize=4096
++pm.dexopt.boot=verify
++pm.dexopt.shared=speed
++ro.config.low_ram=false
++persist.sys.gamma_correction_enable=0
