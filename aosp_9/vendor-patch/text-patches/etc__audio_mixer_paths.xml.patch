@@ -1,0 +1,14 @@
+--- a/etc/audio_mixer_paths.xml
++++ b/etc/audio_mixer_paths.xml
+@@ -72,10 +72,7 @@
+ 
+   <path name="media-single-speaker">
+       <path name="aif1.0-dac" />
+-      <ctl name="Right Output Mixer DACR Switch" value="1" />
+-      <ctl name="Right Output Mixer DACL Switch" value="1" />
+-      <path name="mixer-single-speaker" />
+-      <!-- ctl name="SPK_L Mux" value="MIXEL_Switch" -->
++      <path name="dac-headphone" />
+       <ctl name="DAC volume" value="200 200" />
+       <ctl name="headphone volume" value="63" />
+       <ctl name="Headphone Switch" value="1" />

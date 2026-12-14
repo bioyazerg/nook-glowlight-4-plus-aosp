@@ -2,7 +2,7 @@
 
 ## Overview & Vendor Architecture
 
-* **Source tree:** `/data/Firmwares/emperor/aosp_9`
+* **Source tree:** `$AOSP_DIR`
 * **Target:** `device/barnesandnoble/E70P74_android`
 * **System:** AOSP 9 (API 28, `ro.build.version.sdk=28`)
 * **Vendor:** Stock Android 8.x running in **VNDK-lite** mode (`ro.treble.enabled=true`, `ro.vndk.version` empty, `/system/etc/ld.config.vndk_lite.txt`, only `vndk-28` in `/system/lib/`).
@@ -36,7 +36,7 @@ on property:sys.boot_completed=1
 ## 2. Environment Setup & Core Image Build
 
 ```bash
-cd /data/Firmwares/emperor/aosp_9
+cd $AOSP_DIR
 source device/barnesandnoble/E70P74_android/env.sh
 SKIP_ABI_CHECKS=true m -j$(nproc) bootimage systemimage
 ```
@@ -46,7 +46,7 @@ SKIP_ABI_CHECKS=true m -j$(nproc) bootimage systemimage
 ## 3. Build Required AOSP 9 HALs & Keymaster Libraries (for Stock 8.x `/vendor`)
 
 ```bash
-cd /data/Firmwares/emperor/aosp_9
+cd $AOSP_DIR
 source device/barnesandnoble/E70P74_android/env.sh
 SKIP_ABI_CHECKS=true m -j$(nproc) \
   android.hardware.audio@2.0-service \

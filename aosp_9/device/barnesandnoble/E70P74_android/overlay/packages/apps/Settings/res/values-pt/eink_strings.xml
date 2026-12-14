@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eink_display_settings_title">Configurações da tela E-Ink</string>
+    <string name="eink_display_settings_summary">Contraste, limite de pontilhamento e suspensão entre páginas</string>
+    <string name="eink_contrast_title">Contraste</string>
+    <string name="eink_contrast_summary">Ajustar a curva gama E-Ink</string>
+    <string name="eink_dither_title">Limite de pontilhamento</string>
+    <string name="eink_dither_summary">Ajustar o limite de branco E-Ink</string>
+    <string name="eink_reset_title">Restaurar padrões</string>
+    <string name="eink_reset_summary">Restaurar os valores de fábrica de contraste e pontilhamento</string>
+    <string name="between_page_suspend_title">Suspensão profunda entre páginas</string>
+    <string name="between_page_suspend_warning_title">A luz frontal permanece acesa na suspensão profunda</string>
+    <string name="between_page_suspend_warning_summary">Aviso: os LEDs da luz frontal permanecem acesos durante a suspensão entre páginas e desligam quando o tempo de suspensão da tela expira (a menos que o app mantenha a tela ligada).</string>
+    <string name="between_page_suspend_delay_title">Atraso de suspensão entre páginas</string>
+    <string name="between_page_suspend_delay_dialog_title">Tempo de inatividade antes de suspender (5–600 segundos)</string>
+    <string name="between_page_suspend_delay_summary">%d segundos</string>
+    <string name="between_page_suspend_apps_title">Apps de leitura adicionais</string>
+    <string name="between_page_suspend_apps_dialog_title">Selecionar apps adicionais para suspensão entre páginas</string>
+    <string name="between_page_suspend_apps_summary_default">Lista integrada de leitores ativa</string>
+    <string name="between_page_suspend_apps_summary_custom">Lista integrada + %d app(s) personalizado(s)</string>
+    <string name="navigation_bar_title">Barra de navegação</string>
+    <string name="navigation_bar_summary">Mostrar botões virtuais Voltar, Início e Recentes</string>
+</resources>

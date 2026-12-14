@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eink_display_settings_title">Paramètres de l\'écran E-Ink</string>
+    <string name="eink_display_settings_summary">Contraste, seuil de tramage et veille profonde entre les pages</string>
+    <string name="eink_contrast_title">Contraste</string>
+    <string name="eink_contrast_summary">Ajuster la courbe gamma E-Ink</string>
+    <string name="eink_dither_title">Seuil de tramage</string>
+    <string name="eink_dither_summary">Ajuster le seuil de blancheur E-Ink</string>
+    <string name="eink_reset_title">Rétablir les paramètres par défaut</string>
+    <string name="eink_reset_summary">Restaurer les valeurs d\'usine de contraste et de tramage</string>
+    <string name="between_page_suspend_title">Veille profonde entre les pages</string>
+    <string name="between_page_suspend_warning_title">L\'éclairage frontal reste allumé en veille profonde</string>
+    <string name="between_page_suspend_warning_summary">Avertissement : les LED de l\'éclairage frontal restent allumées en veille entre les pages et s\'éteignent à la fin du délai de mise en veille (sauf si l\'application maintient l\'écran allumé).</string>
+    <string name="between_page_suspend_delay_title">Délai de veille entre les pages</string>
+    <string name="between_page_suspend_delay_dialog_title">Délai d\'inactivité avant la veille (5–600 secondes)</string>
+    <string name="between_page_suspend_delay_summary">%d secondes</string>
+    <string name="between_page_suspend_apps_title">Applications de lecture supplémentaires</string>
+    <string name="between_page_suspend_apps_dialog_title">Sélectionner des applications supplémentaires pour la veille entre les pages</string>
+    <string name="between_page_suspend_apps_summary_default">Liste intégrée de lecteurs active</string>
+    <string name="between_page_suspend_apps_summary_custom">Liste intégrée + %d app(s) personnalisée(s)</string>
+    <string name="navigation_bar_title">Barre de navigation</string>
+    <string name="navigation_bar_summary">Afficher les boutons virtuels Retour, Accueil et Récents</string>
+</resources>

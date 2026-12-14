@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="screen_timeout_entries">
+        <item>30 segundos</item>
+        <item>1 minuto</item>
+        <item>2 minutos</item>
+        <item>3 minutos</item>
+        <item>5 minutos</item>
+        <item>10 minutos</item>
+        <item>30 minutos</item>
+    </string-array>
+
+    <string-array name="between_page_suspend_entries">
+        <item>Desactivada</item>
+        <item>Solo aplicaciones de lectura</item>
+        <item>Todas las aplicaciones</item>
+    </string-array>
+
+    <string-array name="wifi_sleep_policy_entries">
+        <item>Siempre</item>
+        <item>Solo al cargar</item>
+        <item>Nunca</item>
+    </string-array>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eink_display_settings_title">E-Ink-Display-Einstellungen</string>
+    <string name="eink_display_settings_summary">Kontrast, Dithering-Schwellenwert und Tiefschlaf zwischen Seiten</string>
+    <string name="eink_contrast_title">Kontrast</string>
+    <string name="eink_contrast_summary">E-Ink-Gammakurve anpassen</string>
+    <string name="eink_dither_title">Dithering-Schwellenwert</string>
+    <string name="eink_dither_summary">E-Ink-Weißschwellenwert anpassen</string>
+    <string name="eink_reset_title">Auf Standardwerte zurücksetzen</string>
+    <string name="eink_reset_summary">Werkseinstellungen für Kontrast und Dithering wiederherstellen</string>
+    <string name="between_page_suspend_title">Tiefschlaf zwischen Seiten</string>
+    <string name="between_page_suspend_warning_title">Frontlicht bleibt im Tiefschlaf eingeschaltet</string>
+    <string name="between_page_suspend_warning_summary">Hinweis: Die Frontlicht-LEDs bleiben im Tiefschlaf zwischen Seiten eingeschaltet und schalten sich erst nach Ablauf des Display-Ruhezustands ab (sofern die App den Bildschirm nicht eingeschaltet hält).</string>
+    <string name="between_page_suspend_delay_title">Verzögerung vor Tiefschlaf zwischen Seiten</string>
+    <string name="between_page_suspend_delay_dialog_title">Inaktivität vor Tiefschlaf (5–600 Sekunden)</string>
+    <string name="between_page_suspend_delay_summary">%d Sekunden</string>
+    <string name="between_page_suspend_apps_title">Zusätzliche Lese-Apps</string>
+    <string name="between_page_suspend_apps_dialog_title">Zusätzliche Apps für den Tiefschlaf zwischen Seiten auswählen</string>
+    <string name="between_page_suspend_apps_summary_default">Integrierte Lese-App-Liste aktiv</string>
+    <string name="between_page_suspend_apps_summary_custom">Integrierte Liste + %d eigene App(s)</string>
+    <string name="navigation_bar_title">Navigationsleiste</string>
+    <string name="navigation_bar_summary">Virtuelle Tasten für Zurück, Startseite und Übersicht anzeigen</string>
+</resources>

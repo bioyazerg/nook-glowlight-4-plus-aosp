@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<audio_assets version="1.0">
+    <group name="touch_sounds">
+        <asset id="FX_KEY_CLICK" file="Trusted.ogg"/>
+        <asset id="FX_FOCUS_NAVIGATION_UP" file="Trusted.ogg"/>
+        <asset id="FX_FOCUS_NAVIGATION_DOWN" file="Trusted.ogg"/>
+        <asset id="FX_FOCUS_NAVIGATION_LEFT" file="Trusted.ogg"/>
+        <asset id="FX_FOCUS_NAVIGATION_RIGHT" file="Trusted.ogg"/>
+        <asset id="FX_KEYPRESS_STANDARD" file="Trusted.ogg"/>
+        <asset id="FX_KEYPRESS_SPACEBAR" file="Trusted.ogg"/>
+        <asset id="FX_KEYPRESS_DELETE" file="Trusted.ogg"/>
+        <asset id="FX_KEYPRESS_RETURN" file="Trusted.ogg"/>
+        <asset id="FX_KEYPRESS_INVALID" file="Trusted.ogg"/>
+    </group>
+</audio_assets>

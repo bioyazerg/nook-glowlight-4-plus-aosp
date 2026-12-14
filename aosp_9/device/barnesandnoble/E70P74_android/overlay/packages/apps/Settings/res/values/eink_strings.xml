@@ -11,4 +11,8 @@
     <string name="between_page_suspend_delay_title">Between-page sleep delay</string>
     <string name="between_page_suspend_delay_dialog_title">Idle delay before sleep (5–600 seconds)</string>
     <string name="between_page_suspend_delay_summary">%d seconds</string>
+    <string name="between_page_suspend_apps_title">Additional reading apps</string>
+    <string name="between_page_suspend_apps_dialog_title">Select additional apps for between-page sleep</string>
+    <string name="between_page_suspend_apps_summary_default">Built-in reader list active</string>
+    <string name="between_page_suspend_apps_summary_custom">Built-in list + %d custom app(s)</string>
 </resources>

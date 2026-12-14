@@ -9,18 +9,40 @@ index 7482c98..29bbbc4 100644
 +    <string name="navigation_bar_title">Barra de navegación</string>
 +    <string name="navigation_bar_summary">Mostrar botones virtuales de Atrás, Inicio y Recientes</string>
  </resources>
+diff --git a/res/values/arrays.xml b/res/values/arrays.xml
+index be7a0ca..4cd6fd5 100644
+--- a/res/values/arrays.xml
++++ b/res/values/arrays.xml
+@@ -1157,4 +1157,15 @@
+         <item>0</item>
+     </string-array>
+ 
++    <!-- [E70P74-AOSP] Keep Wi-Fi on during sleep entries -->
++    <string-array name="wifi_sleep_policy_entries">
++        <item>Always</item>
++        <item>Only when plugged in</item>
++        <item>Never</item>
++    </string-array>
++    <string-array name="wifi_sleep_policy_values" translatable="false">
++        <item>2</item>
++        <item>1</item>
++        <item>0</item>
++    </string-array>
+ </resources>
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index fb5f395..83fc463 100644
+index fb5f395..3858fe2 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -2614,6 +2614,17 @@
+@@ -2614,6 +2614,19 @@
      <!-- Sound & display settings screen, setting option summary to change screen timeout -->
      <string name="screen_timeout_summary">After <xliff:g id="timeout_description">%1$s</xliff:g> of inactivity</string>
      <!-- Wallpaper settings title [CHAR LIMIT=30] -->
 +    <string name="between_page_suspend_title">Between-page deep sleep</string>
++    <string name="between_page_suspend_warning_title">Frontlight stays on during deep sleep</string>
++    <string name="between_page_suspend_warning_summary">Warning: Frontlight LEDs remain lit while suspended between pages and turn off after your Sleep timer expires (unless the app keeps the screen on).</string>
 +    <string-array name="between_page_suspend_entries">
 +        <item>Off</item>
-+        <item>Reading apps only (keep screen on)</item>
++        <item>Reading apps only</item>
 +        <item>All apps</item>
 +    </string-array>
 +    <string-array name="between_page_suspend_values" translatable="false">
@@ -31,7 +53,7 @@ index fb5f395..83fc463 100644
      <string name="wallpaper_settings_title">Wallpaper</string>
      <!-- Wallpaper settings summary when default wallpaper is used [CHAR LIMIT=NONE] -->
      <string name="wallpaper_settings_summary_default">Default</string>
-@@ -10085,4 +10096,6 @@
+@@ -10085,4 +10098,6 @@
  
      <!-- Title for Connected device shortcut [CHAR LIMIT=30] -->
      <string name="devices_title">Devices</string>
@@ -39,10 +61,20 @@ index fb5f395..83fc463 100644
 +    <string name="navigation_bar_summary">Show on-screen Back, Home, and Recents buttons</string>
  </resources>
 diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
-index c75b90c..ff5e1dd 100644
+index c75b90c..384fd14 100644
 --- a/res/xml/display_settings.xml
 +++ b/res/xml/display_settings.xml
-@@ -39,6 +39,12 @@
+@@ -19,8 +19,7 @@
+     xmlns:settings="http://schemas.android.com/apk/res-auto"
+     android:key="display_settings_screen"
+     android:title="@string/display_settings"
+-    settings:keywords="@string/keywords_display"
+-    settings:initialExpandedChildrenCount="4">
++    settings:keywords="@string/keywords_display">
+ 
+     <com.android.settingslib.RestrictedPreference
+         android:key="brightness"
+@@ -39,6 +38,12 @@
          settings:widgetLayout="@null"
          settings:keywords="@string/keywords_display_night_display" />
  
@@ -55,7 +87,7 @@ index c75b90c..ff5e1dd 100644
      <Preference
          android:key="auto_brightness_entry"
          android:title="@string/auto_brightness_title"
-@@ -71,6 +77,11 @@
+@@ -71,6 +76,11 @@
          settings:keywords="@string/keywords_auto_rotate"
          settings:controller="com.android.settings.display.AutoRotatePreferenceController"/>
  
@@ -69,10 +101,10 @@ index c75b90c..ff5e1dd 100644
          android:title="@string/color_mode_title"
 diff --git a/res/xml/eink_display_settings.xml b/res/xml/eink_display_settings.xml
 new file mode 100644
-index 0000000..fe97d95
+index 0000000..3820d74
 --- /dev/null
 +++ b/res/xml/eink_display_settings.xml
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,47 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:key="eink_display_settings_screen"
@@ -103,11 +135,41 @@ index 0000000..fe97d95
 +        android:maxLength="3"
 +        android:selectAllOnFocus="true" />
 +
++    <MultiSelectListPreference
++        android:key="between_page_suspend_apps"
++        android:title="@string/between_page_suspend_apps_title"
++        android:dialogTitle="@string/between_page_suspend_apps_dialog_title" />
++
++    <Preference
++        android:key="between_page_suspend_warning"
++        android:title="@string/between_page_suspend_warning_title"
++        android:summary="@string/between_page_suspend_warning_summary"
++        android:selectable="false"
++        android:persistent="false" />
++
 +    <Preference
 +        android:key="eink_reset_defaults"
 +        android:title="@string/eink_reset_title"
 +        android:summary="@string/eink_reset_summary" />
 +</PreferenceScreen>
+diff --git a/res/xml/wifi_configure_settings.xml b/res/xml/wifi_configure_settings.xml
+index 8ec320a..643c9d9 100644
+--- a/res/xml/wifi_configure_settings.xml
++++ b/res/xml/wifi_configure_settings.xml
+@@ -20,6 +20,13 @@
+     android:key="wifi_configure_settings_screen"
+     android:title="@string/wifi_configure_settings_preference_title">
+ 
++    <ListPreference
++        android:key="sleep_policy"
++        android:title="@string/wifi_setting_sleep_policy_title"
++        android:persistent="false"
++        android:entries="@array/wifi_sleep_policy_entries"
++        android:entryValues="@array/wifi_sleep_policy_values" />
++
+     <SwitchPreference
+         android:key="enable_wifi_wakeup"
+         android:title="@string/wifi_wakeup"
 diff --git a/src/com/android/settings/DisplaySettings.java b/src/com/android/settings/DisplaySettings.java
 index fef56ad..ed8ce45 100644
 --- a/src/com/android/settings/DisplaySettings.java
@@ -128,6 +190,237 @@ index fef56ad..ed8ce45 100644
          controllers.add(new CameraGesturePreferenceController(context));
          controllers.add(new LiftToWakePreferenceController(context));
          controllers.add(new NightDisplayPreferenceController(context));
+diff --git a/src/com/android/settings/display/BetweenPageSuspendAppsPreferenceController.java b/src/com/android/settings/display/BetweenPageSuspendAppsPreferenceController.java
+new file mode 100644
+index 0000000..b81e70e
+--- /dev/null
++++ b/src/com/android/settings/display/BetweenPageSuspendAppsPreferenceController.java
+@@ -0,0 +1,225 @@
++package com.android.settings.display;
++
++import android.content.Context;
++import android.content.Intent;
++import android.content.pm.ApplicationInfo;
++import android.content.pm.PackageManager;
++import android.content.pm.ResolveInfo;
++import android.provider.Settings;
++import android.support.v14.preference.MultiSelectListPreference;
++import android.support.v7.preference.Preference;
++import android.text.TextUtils;
++
++import com.android.settings.R;
++import com.android.settings.core.PreferenceControllerMixin;
++import com.android.settingslib.core.AbstractPreferenceController;
++
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.Comparator;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++
++public class BetweenPageSuspendAppsPreferenceController extends AbstractPreferenceController
++        implements PreferenceControllerMixin, Preference.OnPreferenceChangeListener {
++
++    private static final String KEY_APPS = "between_page_suspend_apps";
++    private static final String SETTING_KEY_PACKAGES = "between_page_suspend_packages";
++    private static final String SETTING_KEY_MODE = "between_page_suspend_mode";
++    private static final int MODE_READING = 1;
++
++    private static final Set<String> BUILT_IN_READER_PACKAGES =
++            Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
++                    "org.koreader.launcher",
++                    "org.koreader.launcher.fdroid",
++                    "timur.prose",
++                    "com.chmouel.liseur",
++                    "com.bilingify.readest",
++                    "org.kiwix.kiwixmobile",
++                    "org.kiwix.kiwixmobile.standalone",
++                    "app.mihon",
++                    "eu.kanade.tachiyomi",
++                    "eu.kanade.tachiyomi.sy",
++                    "eu.kanade.tachiyomi.j2k",
++                    "eu.kanade.tachiyomi.az",
++                    "tachiyomi.mangadex",
++                    "null2264.yokai",
++                    "app.komikku",
++                    "xyz.jmir.tachiyomi.mi",
++                    "org.koitharu.kotatsu",
++                    "io.github.kotatsuredo.kotatsu",
++                    "com.rookiestudio.perfectviewer",
++                    "com.viewer.comicscreen",
++                    "br.com.kurotoshiro.leitor_manga",
++                    "br.com.kurotoshiro.leitor_manga_pro",
++                    "com.progdigy.cdisplay",
++                    "com.progdigy.cdisplay.free",
++                    "org.courville.nova",
++                    "com.aerilys.acr.android",
++                    "com.nkanaev.comics",
++                    "jp.co.sidebooks.android",
++                    "jp.co.shueisha.mangaplus",
++                    "com.naver.linewebtoon",
++                    "com.viz.wsj.android",
++                    "com.overdrive.mobile.android.libby",
++                    "com.hoopladigital.android",
++                    "com.foobnix.pro.pdf.reader",
++                    "com.foobnix.pdf.reader",
++                    "com.flyersoft.moonreaderp",
++                    "com.flyersoft.moonreader",
++                    "org.geometerplus.zlibrary.ui.android",
++                    "com.fbreader",
++                    "com.neverland.alreader",
++                    "com.neverland.alreaderx",
++                    "org.readera",
++                    "org.readera.premium",
++                    "com.obreey.reader",
++                    "com.faultexception.reader",
++                    "io.github.baskerville.plato",
++                    "info.plateaukao.einkbro",
++                    "com.amazon.kindle",
++                    "com.kobo.android",
++                    "bn.ereader",
++                    "com.google.android.apps.books"
++            )));
++
++    private boolean mEntriesPopulated;
++
++    public BetweenPageSuspendAppsPreferenceController(Context context) {
++        super(context);
++    }
++
++    @Override
++    public String getPreferenceKey() {
++        return KEY_APPS;
++    }
++
++    @Override
++    public boolean isAvailable() {
++        return true;
++    }
++
++    @Override
++    public void updateState(Preference preference) {
++        MultiSelectListPreference multiPref = (MultiSelectListPreference) preference;
++        multiPref.setPersistent(false);
++
++        int mode = Settings.System.getInt(
++                mContext.getContentResolver(), SETTING_KEY_MODE, MODE_READING);
++        multiPref.setEnabled(mode == MODE_READING);
++
++        if (!mEntriesPopulated || multiPref.getEntries() == null) {
++            populateApps(multiPref);
++            mEntriesPopulated = true;
++        }
++
++        Set<String> selected = getSavedPackages();
++        multiPref.setValues(selected);
++        updateSummary(multiPref, selected.size());
++    }
++
++    @Override
++    public boolean onPreferenceChange(Preference preference, Object newValue) {
++        @SuppressWarnings("unchecked")
++        Set<String> values = (Set<String>) newValue;
++        List<String> sorted = new ArrayList<>();
++        for (String pkg : values) {
++            if (!BUILT_IN_READER_PACKAGES.contains(pkg)) {
++                sorted.add(pkg);
++            }
++        }
++        Collections.sort(sorted);
++        Settings.System.putString(
++                mContext.getContentResolver(),
++                SETTING_KEY_PACKAGES,
++                TextUtils.join(",", sorted));
++        updateSummary((MultiSelectListPreference) preference, sorted.size());
++        return true;
++    }
++
++    private Set<String> getSavedPackages() {
++        Set<String> result = new HashSet<>();
++        String raw = Settings.System.getString(
++                mContext.getContentResolver(), SETTING_KEY_PACKAGES);
++        if (!TextUtils.isEmpty(raw)) {
++            for (String item : raw.split(",")) {
++                String trimmed = item.trim();
++                if (!trimmed.isEmpty() && !BUILT_IN_READER_PACKAGES.contains(trimmed)) {
++                    result.add(trimmed);
++                }
++            }
++        }
++        return result;
++    }
++
++    private void populateApps(MultiSelectListPreference pref) {
++        final PackageManager pm = mContext.getPackageManager();
++        final Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
++        mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
++        final List<ResolveInfo> resolved = pm.queryIntentActivities(mainIntent, 0);
++
++        final List<String[]> rawItems = new ArrayList<>();
++        final Map<String, Integer> labelCounts = new HashMap<>();
++        final Set<String> seen = new HashSet<>();
++        final String selfPkg = mContext.getPackageName();
++
++        for (ResolveInfo info : resolved) {
++            if (info.activityInfo == null || info.activityInfo.applicationInfo == null) {
++                continue;
++            }
++            ApplicationInfo appInfo = info.activityInfo.applicationInfo;
++            if ((appInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
++                continue;
++            }
++            String pkg = info.activityInfo.packageName;
++            if (pkg.equals(selfPkg)
++                    || BUILT_IN_READER_PACKAGES.contains(pkg)
++                    || !seen.add(pkg)) {
++                continue;
++            }
++            CharSequence rawLabel = info.loadLabel(pm);
++            String label = (rawLabel != null && rawLabel.length() > 0)
++                    ? rawLabel.toString().trim() : pkg;
++            rawItems.add(new String[]{ label, pkg });
++            Integer count = labelCounts.get(label);
++            labelCounts.put(label, count == null ? 1 : count + 1);
++        }
++
++        final List<CharSequence[]> items = new ArrayList<>(rawItems.size());
++        for (String[] pair : rawItems) {
++            Integer count = labelCounts.get(pair[0]);
++            String display = (count != null && count > 1)
++                    ? pair[0] + " (" + pair[1] + ")" : pair[0];
++            items.add(new CharSequence[]{ display, pair[1] });
++        }
++
++        Collections.sort(items, new Comparator<CharSequence[]>() {
++            @Override
++            public int compare(CharSequence[] a, CharSequence[] b) {
++                return a[0].toString().compareToIgnoreCase(b[0].toString());
++            }
++        });
++
++        CharSequence[] entries = new CharSequence[items.size()];
++        CharSequence[] entryValues = new CharSequence[items.size()];
++        for (int i = 0; i < items.size(); i++) {
++            entries[i] = items.get(i)[0];
++            entryValues[i] = items.get(i)[1];
++        }
++        pref.setEntries(entries);
++        pref.setEntryValues(entryValues);
++    }
++
++    private void updateSummary(MultiSelectListPreference pref, int count) {
++        if (count == 0) {
++            pref.setSummary(R.string.between_page_suspend_apps_summary_default);
++        } else {
++            pref.setSummary(mContext.getString(
++                    R.string.between_page_suspend_apps_summary_custom, count));
++        }
++    }
++}
 diff --git a/src/com/android/settings/display/BetweenPageSuspendDelayPreferenceController.java b/src/com/android/settings/display/BetweenPageSuspendDelayPreferenceController.java
 new file mode 100644
 index 0000000..54a5883
@@ -278,10 +571,10 @@ index 0000000..cd6883e
 +}
 diff --git a/src/com/android/settings/display/EinkDisplaySettings.java b/src/com/android/settings/display/EinkDisplaySettings.java
 new file mode 100644
-index 0000000..60be47d
+index 0000000..b775ff0
 --- /dev/null
 +++ b/src/com/android/settings/display/EinkDisplaySettings.java
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,158 @@
 +package com.android.settings.display;
 +
 +import android.content.Context;
@@ -339,6 +632,7 @@ index 0000000..60be47d
 +        final List<AbstractPreferenceController> controllers = new ArrayList<>();
 +        controllers.add(new BetweenPageSuspendPreferenceController(context, this::updatePreferenceStates));
 +        controllers.add(new BetweenPageSuspendDelayPreferenceController(context));
++        controllers.add(new BetweenPageSuspendAppsPreferenceController(context));
 +        return controllers;
 +    }
 +
@@ -536,3 +830,96 @@ index bb498ab..6d9613c 100644
      }
  }
 \ No newline at end of file
+diff --git a/src/com/android/settings/wifi/ConfigureWifiSettings.java b/src/com/android/settings/wifi/ConfigureWifiSettings.java
+index 818b295..ce42392 100644
+--- a/src/com/android/settings/wifi/ConfigureWifiSettings.java
++++ b/src/com/android/settings/wifi/ConfigureWifiSettings.java
+@@ -77,6 +77,7 @@ public class ConfigureWifiSettings extends DashboardFragment {
+                 getLifecycle());
+         final WifiManager wifiManager = (WifiManager) getSystemService(WIFI_SERVICE);
+         final List<AbstractPreferenceController> controllers = new ArrayList<>();
++        controllers.add(new WifiSleepPolicyPreferenceController(context));
+         controllers.add(mWifiWakeupPreferenceController);
+         controllers.add(new NotifyOpenNetworksPreferenceController(context, getLifecycle()));
+         controllers.add(mUseOpenWifiPreferenceController);
+diff --git a/src/com/android/settings/wifi/WifiSleepPolicyPreferenceController.java b/src/com/android/settings/wifi/WifiSleepPolicyPreferenceController.java
+new file mode 100644
+index 0000000..83c0f34
+--- /dev/null
++++ b/src/com/android/settings/wifi/WifiSleepPolicyPreferenceController.java
+@@ -0,0 +1,75 @@
++package com.android.settings.wifi;
++
++import android.content.Context;
++import android.provider.Settings;
++import android.support.v7.preference.ListPreference;
++import android.support.v7.preference.Preference;
++
++import com.android.settings.R;
++import com.android.settings.core.PreferenceControllerMixin;
++import com.android.settingslib.core.AbstractPreferenceController;
++
++public class WifiSleepPolicyPreferenceController extends AbstractPreferenceController
++        implements PreferenceControllerMixin, Preference.OnPreferenceChangeListener {
++
++    private static final String KEY_SLEEP_POLICY = "sleep_policy";
++
++    public WifiSleepPolicyPreferenceController(Context context) {
++        super(context);
++    }
++
++    @Override
++    public boolean isAvailable() {
++        return true;
++    }
++
++    @Override
++    public String getPreferenceKey() {
++        return KEY_SLEEP_POLICY;
++    }
++
++    @Override
++    public void updateState(Preference preference) {
++        if (!(preference instanceof ListPreference)) {
++            return;
++        }
++        ListPreference listPref = (ListPreference) preference;
++        int value = Settings.Global.getInt(mContext.getContentResolver(),
++                Settings.Global.WIFI_SLEEP_POLICY,
++                Settings.Global.WIFI_SLEEP_POLICY_NEVER_WHILE_PLUGGED);
++        String stringValue = String.valueOf(value);
++        listPref.setValue(stringValue);
++        updateSummary(listPref, stringValue);
++    }
++
++    @Override
++    public boolean onPreferenceChange(Preference preference, Object newValue) {
++        if (!(preference instanceof ListPreference)) {
++            return false;
++        }
++        String stringValue = (String) newValue;
++        try {
++            int value = Integer.parseInt(stringValue);
++            Settings.Global.putInt(mContext.getContentResolver(),
++                    Settings.Global.WIFI_SLEEP_POLICY, value);
++            updateSummary((ListPreference) preference, stringValue);
++            return true;
++        } catch (NumberFormatException e) {
++            return false;
++        }
++    }
++
++    private void updateSummary(ListPreference listPref, String value) {
++        CharSequence[] values = mContext.getResources().getTextArray(
++                R.array.wifi_sleep_policy_values);
++        CharSequence[] entries = mContext.getResources().getTextArray(
++                R.array.wifi_sleep_policy_entries);
++        for (int i = 0; i < values.length; i++) {
++            if (value.contentEquals(values[i])) {
++                listPref.setSummary(entries[i]);
++                return;
++            }
++        }
++        listPref.setSummary("");
++    }
++}

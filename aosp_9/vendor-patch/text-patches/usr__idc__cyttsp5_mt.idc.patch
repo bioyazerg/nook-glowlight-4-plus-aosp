@@ -1,0 +1,9 @@
+--- a/usr/idc/cyttsp5_mt.idc
++++ b/usr/idc/cyttsp5_mt.idc
+@@ -38,5 +38,5 @@
+ touch.orientation.calibration = none
+ 
+ # wake
+-touch.wake = 1
++touch.wake = 0
+ 

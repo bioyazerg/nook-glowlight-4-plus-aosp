@@ -25,3 +25,9 @@
 - **Keep stock `assignLayersToPipe` (`0xb060`–`0xb44c`) untouched:** Required so 5-layer `Launcher3` scenes fall back to `Client` without pipe-exhaustion loops.
 - **Treble HWC restart order:** Always run `adb shell stop` -> restart `vendor.hwcomposer-2-1` -> `adb shell start`.
 - **Physical buttons (`soc@03000000:gpio-keys`):** Mapped via `/system/usr/keylayout/soc_03000000_gpio_keys.kl` (`102=HOME`, `191`–`194` page-turn keys) and `HardwareKeyMapper.java` / `com.ereader.keys`.
+
+## Kernel Waveform Override (`disp.ko` via `init.E70P74_android.rc`)
+- **Target path:** `/system/etc/init/init.E70P74_android.rc` (`0644`, `root:root`, `u:object_r:system_file:s0`)
+- **Boot properties (`on property:sys.boot_completed=1`):**
+  - `write /sys/class/disp/disp/waveform/force_region_update 1` (clips `Client`-composed frames to software-calculated dirty bounding boxes)
+  - `write /sys/class/disp/disp/waveform/force_update_mode 420` (overrides 4+ layer `GC16` `0x200004` with regional `GL16` `0x200420`)

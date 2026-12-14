@@ -1,7 +1,7 @@
 # AOSP 8.1 Port Notes — NOOK GlowLight 4 Plus (`E70P74` / `BNRV1300`)
 
-**Workspace:** `/data/Firmwares/emperor`  
-**AOSP Source Tree:** `/data/Firmwares/emperor/aosp_8.1`  
+**Workspace:** `$WORKSPACE_DIR`  
+**AOSP Source Tree:** `$WORKSPACE_DIR/aosp_8.1`  
 **Device Tree:** `device/barnesandnoble/E70P74_android`  
 **Target Strategy:** Build AOSP 8.1 `boot.img` + `system.img` paired with the **untouched stock Project Treble `/vendor` partition** (`mmcblk0p6`) and **prebuilt stock kernel** (`zImage` + fused `dt.img`).  
 **Current Milestone:** **Feature-Complete & E-Ink Polished** — GUI booted (`sys.boot_completed=1`), portrait orientation locked from frame 1, amber Night Light frontlight (`lm3630a_led/color`), between-page `mem` deep sleep with configurable idle delay, static zero-animation UI (flat touch highlights, zero overscroll bounce, `0.0` animator scale), barebones random-wallpaper lockscreen, 8-app Recents grid, zero-lag capacitive `n` button (`nkey_delay_count=0`), physical bezel button remapping, warning suppression, and advanced reboot menu implemented and verified via ADB.
@@ -285,7 +285,7 @@ device/barnesandnoble/E70P74_android/
 ### 7.1 Full Build (`boot.img` & `system.img`)
 *(Note: Stock AOSP 8.1 defines `m` rather than `mka`, and `setarch x86_64 -R` disables ASLR for legacy AOSP 8.1 host tools/jack/ninja on modern Linux kernels.)*
 ```bash
-cd /data/Firmwares/emperor/aosp_8.1
+cd $WORKSPACE_DIR/aosp_8.1
 source device/barnesandnoble/E70P74_android/env.sh
 setarch x86_64 -R m framework framework-res services SystemUI HardwareKeys Settings SettingsProvider WallpaperPicker bootimage systemimage
 ```
@@ -300,7 +300,7 @@ ls -lh out/target/product/E70P74_android/{boot.img,system.img,system/default.bin
 ### 7.2 Fast Incremental Framework & App Testing over ADB
 `E70P74_android` bundles `classes.dex` directly inside `services.jar` (no `out/target/product/E70P74_android/system/framework/oat/arm/` directory is emitted). When pushing updated framework JARs or system APKs over ADB on `userdebug`, restart the Android runtime via `stop && start`:
 ```bash
-cd /data/Firmwares/emperor/aosp_8.1
+cd $WORKSPACE_DIR/aosp_8.1
 source build/envsetup.sh
 lunch aosp_E70P74_android-userdebug
 m framework-res framework services SystemUI Settings SettingsProvider
@@ -325,7 +325,7 @@ adb shell 'dmesg | grep -E "PM: suspend entry|PM: suspend exit" | tail -n 6'
 ### 7.3 Flashing via Fastboot or TWRP
 **Option A — Fastboot (Bootloader mode):**
 ```bash
-OUT="/data/Firmwares/emperor/aosp_8.1/out/target/product/E70P74_android"
+OUT="$WORKSPACE_DIR/aosp_8.1/out/target/product/E70P74_android"
 adb reboot bootloader
 fastboot flash system "$OUT/system.img"
 fastboot reboot
@@ -333,7 +333,7 @@ fastboot reboot
 
 **Option B — TWRP (`simg2img` on `mmcblk0p5` + optional `/data` wipe on `UDISK` `mmcblk0p1`):**
 ```bash
-OUT="/data/Firmwares/emperor/aosp_8.1/out/target/product/E70P74_android"
+OUT="$WORKSPACE_DIR/aosp_8.1/out/target/product/E70P74_android"
 
 adb reboot recovery
 adb wait-for-recovery
@@ -352,12 +352,12 @@ adb reboot
 ```
 
 ### 7.4 Rollback to Stock
-Local backups in `/data/Firmwares/emperor/`: `factory_boot.img` (`mmcblk0p4`), `factory_system.img` (`mmcblk0p5`), `factory_vendor.img` (`mmcblk0p6`).
+Local backups in `$WORKSPACE_DIR/`: `factory_boot.img` (`mmcblk0p4`), `factory_system.img` (`mmcblk0p5`), `factory_vendor.img` (`mmcblk0p6`).
 ```bash
 adb reboot recovery
 adb wait-for-recovery
-adb push /data/Firmwares/emperor/factory_boot.img /tmp/factory_boot.img
-adb push /data/Firmwares/emperor/factory_system.img /tmp/factory_system.img
+adb push $WORKSPACE_DIR/factory_boot.img /tmp/factory_boot.img
+adb push $WORKSPACE_DIR/factory_system.img /tmp/factory_system.img
 adb shell "
 dd if=/tmp/factory_boot.img of=/dev/block/mmcblk0p4
 dd if=/tmp/factory_system.img of=/dev/block/mmcblk0p5
@@ -370,7 +370,7 @@ adb reboot
 
 ### 7.5 Packaging Source, Patches & Compressed `system.img` for GitHub
 ```bash
-cd /data/Firmwares/emperor/aosp_8.1
+cd $WORKSPACE_DIR/aosp_8.1
 
 OUT_DIR="$HOME/gl4p-aosp81-github"
 rm -rf "$OUT_DIR"

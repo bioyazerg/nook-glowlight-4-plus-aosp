@@ -26,3 +26,335 @@ index 94c4381..4d725b3 100644
  bool InterfaceTool::SetWifiUpState(bool request_up) {
    return SetUpState(kWlan0InterfaceName, request_up);
  }
+diff --git a/service/java/com/android/server/wifi/WifiConnectivityManager.java b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+index 216c27c..4ec8d5c 100644
+--- a/service/java/com/android/server/wifi/WifiConnectivityManager.java
++++ b/service/java/com/android/server/wifi/WifiConnectivityManager.java
+@@ -996,7 +996,7 @@ public class WifiConnectivityManager {
+     private void scheduleWatchdogTimer() {
+         localLog("scheduleWatchdogTimer");
+ 
+-        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP,
++        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME,
+                             mClock.getElapsedSinceBootMillis() + WATCHDOG_INTERVAL_MS,
+                             WATCHDOG_TIMER_TAG,
+                             mWatchdogListener, mEventHandler);
+@@ -1004,7 +1004,7 @@ public class WifiConnectivityManager {
+ 
+     // Set up periodic scan timer
+     private void schedulePeriodicScanTimer(int intervalMs) {
+-        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP,
++        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME,
+                             mClock.getElapsedSinceBootMillis() + intervalMs,
+                             PERIODIC_SCAN_TIMER_TAG,
+                             mPeriodicScanTimerListener, mEventHandler);
+@@ -1025,7 +1025,7 @@ public class WifiConnectivityManager {
+ 
+         RestartSingleScanListener restartSingleScanListener =
+                 new RestartSingleScanListener(isFullBandScan);
+-        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP,
++        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME,
+                             mClock.getElapsedSinceBootMillis() + RESTART_SCAN_DELAY_MS,
+                             RESTART_SINGLE_SCAN_TIMER_TAG,
+                             restartSingleScanListener, mEventHandler);
+@@ -1035,7 +1035,7 @@ public class WifiConnectivityManager {
+     private void scheduleDelayedConnectivityScan(int msFromNow) {
+         localLog("scheduleDelayedConnectivityScan");
+ 
+-        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP,
++        mAlarmManager.set(AlarmManager.ELAPSED_REALTIME,
+                             mClock.getElapsedSinceBootMillis() + msFromNow,
+                             RESTART_CONNECTIVITY_SCAN_TIMER_TAG,
+                             mRestartScanListener, mEventHandler);
+diff --git a/service/java/com/android/server/wifi/WifiController.java b/service/java/com/android/server/wifi/WifiController.java
+index d9afc9f..5ecf509 100644
+--- a/service/java/com/android/server/wifi/WifiController.java
++++ b/service/java/com/android/server/wifi/WifiController.java
+@@ -29,6 +29,9 @@ import android.os.Looper;
+ import android.os.Message;
+ import android.os.SystemClock;
+ import android.os.WorkSource;
++import android.database.ContentObserver;
++import android.os.BatteryManager;
++import android.os.PowerManager;
+ import android.provider.Settings;
+ import android.util.Log;
+ 
+@@ -96,6 +99,12 @@ public class WifiController extends StateMachine {
+     static final int CMD_RECOVERY_DISABLE_WIFI                  = BASE + 19;
+     static final int CMD_STA_STOPPED                            = BASE + 20;
+     static final int CMD_SCANNING_STOPPED                       = BASE + 21;
++    // [E70P74-AOSP] Keep Wi-Fi on during sleep commands
++    static final int CMD_SCREEN_ON                              = BASE + 22;
++    static final int CMD_SCREEN_OFF                             = BASE + 23;
++    static final int CMD_BATTERY_CHANGED                        = BASE + 24;
++    static final int CMD_SLEEP_POLICY_CHANGED                   = BASE + 25;
++    private static final int CMD_DEFERRED_WAKE                  = BASE + 26;
+ 
+     private DefaultState mDefaultState = new DefaultState();
+     private StaEnabledState mStaEnabledState = new StaEnabledState();
+@@ -103,6 +112,10 @@ public class WifiController extends StateMachine {
+     private StaDisabledWithScanState mStaDisabledWithScanState = new StaDisabledWithScanState();
+     private DeviceActiveState mDeviceActiveState = new DeviceActiveState();
+     private EcmState mEcmState = new EcmState();
++    private DeviceSleepingState mDeviceSleepingState = new DeviceSleepingState();
++    private boolean mScreenOff = false;
++    private int mPluggedType = 0;
++    private PowerManager.WakeLock mSleepTransitionWakeLock;
+ 
+     private ScanOnlyModeManager.Listener mScanOnlyModeCallback = new ScanOnlyCallback();
+     private ClientModeManager.Listener mClientModeCallback = new ClientModeCallback();
+@@ -125,6 +138,7 @@ public class WifiController extends StateMachine {
+                 addState(mDeviceActiveState, mStaEnabledState);
+             addState(mStaDisabledWithScanState, mDefaultState);
+             addState(mEcmState, mDefaultState);
++            addState(mDeviceSleepingState, mDefaultState);
+         // CHECKSTYLE:ON IndentationCheck
+ 
+         boolean isAirplaneModeOn = mSettingsStore.isAirplaneModeOn();
+@@ -152,11 +166,22 @@ public class WifiController extends StateMachine {
+         mWifiStateMachinePrime.registerScanOnlyCallback(mScanOnlyModeCallback);
+         mWifiStateMachinePrime.registerClientModeCallback(mClientModeCallback);
+ 
++        PowerManager pm = (PowerManager) mContext.getSystemService(Context.POWER_SERVICE);
++        if (pm != null) {
++            mScreenOff = !pm.isInteractive();
++            mSleepTransitionWakeLock = pm.newWakeLock(
++                    PowerManager.PARTIAL_WAKE_LOCK, "WifiSleepTransition");
++            mSleepTransitionWakeLock.setReferenceCounted(false);
++        }
++
+         IntentFilter filter = new IntentFilter();
+         filter.addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION);
+         filter.addAction(WifiManager.WIFI_AP_STATE_CHANGED_ACTION);
+         filter.addAction(WifiManager.WIFI_STATE_CHANGED_ACTION);
+         filter.addAction(LocationManager.MODE_CHANGED_ACTION);
++        filter.addAction(Intent.ACTION_SCREEN_ON);
++        filter.addAction(Intent.ACTION_SCREEN_OFF);
++        filter.addAction(Intent.ACTION_BATTERY_CHANGED);
+         mContext.registerReceiver(
+                 new BroadcastReceiver() {
+                     @Override
+@@ -179,14 +204,56 @@ public class WifiController extends StateMachine {
+                             // Location mode has been toggled...  trigger with the scan change
+                             // update to make sure we are in the correct mode
+                             sendMessage(CMD_SCAN_ALWAYS_MODE_CHANGED);
++                        } else if (action.equals(Intent.ACTION_SCREEN_ON)) {
++                            sendMessage(CMD_SCREEN_ON);
++                        } else if (action.equals(Intent.ACTION_SCREEN_OFF)) {
++                            if (mSleepTransitionWakeLock != null) {
++                                mSleepTransitionWakeLock.acquire(5000);
++                            }
++                            sendMessage(CMD_SCREEN_OFF);
++                        } else if (action.equals(Intent.ACTION_BATTERY_CHANGED)) {
++                            int pluggedType = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
++                            if (pluggedType != mPluggedType) {
++                                sendMessage(CMD_BATTERY_CHANGED, pluggedType, 0);
++                            }
+                         }
+                     }
+                 },
+                 new IntentFilter(filter));
+ 
++        mContext.getContentResolver().registerContentObserver(
++                Settings.Global.getUriFor(Settings.Global.WIFI_SLEEP_POLICY),
++                false,
++                new ContentObserver(new Handler(wifiServiceLooper)) {
++                    @Override
++                    public void onChange(boolean selfChange) {
++                        sendMessage(CMD_SLEEP_POLICY_CHANGED);
++                    }
++                });
++
+         readWifiReEnableDelay();
+     }
+ 
++    private boolean shouldStayAwake() {
++        int sleepPolicy = Settings.Global.getInt(mContext.getContentResolver(),
++                Settings.Global.WIFI_SLEEP_POLICY,
++                Settings.Global.WIFI_SLEEP_POLICY_NEVER_WHILE_PLUGGED);
++        if (sleepPolicy == Settings.Global.WIFI_SLEEP_POLICY_NEVER) {
++            return true;
++        }
++        if (sleepPolicy == Settings.Global.WIFI_SLEEP_POLICY_NEVER_WHILE_PLUGGED
++                && mPluggedType != 0) {
++            return true;
++        }
++        return false;
++    }
++
++    private void releaseSleepTransitionWakeLock() {
++        if (mSleepTransitionWakeLock != null && mSleepTransitionWakeLock.isHeld()) {
++            mSleepTransitionWakeLock.release();
++        }
++    }
++
+     private boolean checkScanOnlyModeAvailable() {
+         // first check if Location service is disabled, if so return false
+         if (mSettingsStore.getLocationModeSetting(mContext)
+@@ -259,6 +326,19 @@ public class WifiController extends StateMachine {
+                 case CMD_STA_STOPPED:
+                 case CMD_STA_START_FAILURE:
+                 case CMD_RECOVERY_RESTART_WIFI_CONTINUE:
++                case CMD_SLEEP_POLICY_CHANGED:
++                case CMD_DEFERRED_WAKE:
++                    break;
++                case CMD_SCREEN_ON:
++                    mScreenOff = false;
++                    releaseSleepTransitionWakeLock();
++                    break;
++                case CMD_SCREEN_OFF:
++                    mScreenOff = true;
++                    releaseSleepTransitionWakeLock();
++                    break;
++                case CMD_BATTERY_CHANGED:
++                    mPluggedType = msg.arg1;
+                     break;
+                 case CMD_RECOVERY_DISABLE_WIFI:
+                     log("Recovery has been throttled, disable wifi");
+@@ -474,6 +554,38 @@ public class WifiController extends StateMachine {
+                     // Client mode stopped.  head to Disabled to wait for next command
+                     transitionTo(mStaDisabledState);
+                     break;
++                case CMD_SCREEN_OFF:
++                    mScreenOff = true;
++                    if (!shouldStayAwake()) {
++                        log("Screen off -> DeviceSleepingState");
++                        transitionTo(mDeviceSleepingState);
++                    } else {
++                        releaseSleepTransitionWakeLock();
++                    }
++                    break;
++                case CMD_SCREEN_ON:
++                    mScreenOff = false;
++                    releaseSleepTransitionWakeLock();
++                    break;
++                case CMD_BATTERY_CHANGED:
++                    mPluggedType = msg.arg1;
++                    if (mScreenOff && !shouldStayAwake()) {
++                        log("Unplugged while asleep -> DeviceSleepingState");
++                        if (mSleepTransitionWakeLock != null) {
++                            mSleepTransitionWakeLock.acquire(5000);
++                        }
++                        transitionTo(mDeviceSleepingState);
++                    }
++                    break;
++                case CMD_SLEEP_POLICY_CHANGED:
++                    if (mScreenOff && !shouldStayAwake()) {
++                        log("Sleep policy updated while asleep -> DeviceSleepingState");
++                        if (mSleepTransitionWakeLock != null) {
++                            mSleepTransitionWakeLock.acquire(5000);
++                        }
++                        transitionTo(mDeviceSleepingState);
++                    }
++                    break;
+                 default:
+                     return NOT_HANDLED;
+ 
+@@ -713,4 +825,106 @@ public class WifiController extends StateMachine {
+             return NOT_HANDLED;
+         }
+     }
++
++    /**
++     * [E70P74-AOSP] Wi-Fi powered down during full screen-off sleep per WIFI_SLEEP_POLICY.
++     */
++    class DeviceSleepingState extends State {
++        private long mDisabledTimestamp;
++
++        @Override
++        public void enter() {
++            log("DeviceSleepingState.enter(): disabling Wi-Fi for sleep");
++            mWifiStateMachinePrime.disableWifi();
++            mDisabledTimestamp = SystemClock.elapsedRealtime();
++            mWifiStateMachine.clearANQPCache();
++        }
++
++        @Override
++        public void exit() {
++            releaseSleepTransitionWakeLock();
++        }
++
++        private void wakeWifiIfEnabled() {
++            if (mSettingsStore.isAirplaneModeOn()) {
++                transitionTo(mStaDisabledState);
++                return;
++            }
++            if (mSettingsStore.isWifiToggleEnabled()) {
++                long delaySoFar = SystemClock.elapsedRealtime() - mDisabledTimestamp;
++                if (delaySoFar < mReEnableDelayMillis) {
++                    sendMessageDelayed(CMD_DEFERRED_WAKE,
++                            mReEnableDelayMillis - delaySoFar + DEFER_MARGIN_MS);
++                    return;
++                }
++                transitionTo(mDeviceActiveState);
++            } else if (checkScanOnlyModeAvailable()) {
++                transitionTo(mStaDisabledWithScanState);
++            } else {
++                transitionTo(mStaDisabledState);
++            }
++        }
++
++        @Override
++        public boolean processMessage(Message msg) {
++            switch (msg.what) {
++                case CMD_SCREEN_ON:
++                    mScreenOff = false;
++                    wakeWifiIfEnabled();
++                    break;
++                case CMD_SCREEN_OFF:
++                    mScreenOff = true;
++                    releaseSleepTransitionWakeLock();
++                    break;
++                case CMD_BATTERY_CHANGED:
++                    mPluggedType = msg.arg1;
++                    if (shouldStayAwake()) {
++                        wakeWifiIfEnabled();
++                    }
++                    break;
++                case CMD_SLEEP_POLICY_CHANGED:
++                    if (shouldStayAwake()) {
++                        wakeWifiIfEnabled();
++                    }
++                    break;
++                case CMD_DEFERRED_WAKE:
++                    if (!mScreenOff || shouldStayAwake()) {
++                        wakeWifiIfEnabled();
++                    }
++                    break;
++                case CMD_WIFI_TOGGLED:
++                    if (!mSettingsStore.isWifiToggleEnabled()) {
++                        if (checkScanOnlyModeAvailable()) {
++                            transitionTo(mStaDisabledWithScanState);
++                        } else {
++                            transitionTo(mStaDisabledState);
++                        }
++                    } else if (!mScreenOff || shouldStayAwake()) {
++                        wakeWifiIfEnabled();
++                    }
++                    break;
++                case CMD_STA_STOPPED:
++                    releaseSleepTransitionWakeLock();
++                    break;
++                case CMD_SET_AP:
++                    if (mSettingsStore.isAirplaneModeOn()) {
++                        break;
++                    }
++                    if (msg.arg1 == 1 && mSettingsStore.isWifiToggleEnabled()) {
++                        mSettingsStore.setWifiSavedState(WifiSettingsStore.WIFI_ENABLED);
++                    }
++                    return NOT_HANDLED;
++                case CMD_AP_START_FAILURE:
++                case CMD_AP_STOPPED:
++                case CMD_SCANNING_STOPPED:
++                case CMD_STA_START_FAILURE:
++                case CMD_RECOVERY_RESTART_WIFI:
++                case CMD_RECOVERY_RESTART_WIFI_CONTINUE:
++                    break;
++                default:
++                    return NOT_HANDLED;
++            }
++            return HANDLED;
++        }
++    }
+ }

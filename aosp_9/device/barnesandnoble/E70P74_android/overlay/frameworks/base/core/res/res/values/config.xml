@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <bool name="config_useDevInputEventForAudioJack">true</bool>
+    <bool name="config_enableAutoPowerModes">true</bool>
+    <integer name="config_networkTransitionTimeout">0</integer>
+    <bool name="config_wifi_framework_enable_associated_network_selection">false</bool>
+    <!-- Disable Accounts "Automatically sync data" by default -->
+    <bool name="config_syncstorageengine_masterSyncAutomatically">false</bool>
 </resources>

@@ -68,6 +68,21 @@ index 4455b2e..1599344 100644
  #include <sys/socket.h>
  #include <sys/un.h>
  #include <time.h>
+diff --git a/libsuspend/autosuspend_wakeup_count.cpp b/libsuspend/autosuspend_wakeup_count.cpp
+index 27c8629..59b06b2 100644
+--- a/libsuspend/autosuspend_wakeup_count.cpp
++++ b/libsuspend/autosuspend_wakeup_count.cpp
+@@ -34,8 +34,8 @@
+ 
+ #include "autosuspend_ops.h"
+ 
+-#define BASE_SLEEP_TIME 100000
+-#define MAX_SLEEP_TIME 60000000
++#define BASE_SLEEP_TIME 500000
++#define MAX_SLEEP_TIME 8000000
+ 
+ static int state_fd = -1;
+ static int wakeup_count_fd;
 diff --git a/rootdir/etc/ld.config.txt b/rootdir/etc/ld.config.txt
 index 42dc7ab..c7416a8 100644
 --- a/rootdir/etc/ld.config.txt

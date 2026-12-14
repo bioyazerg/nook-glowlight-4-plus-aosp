@@ -116,10 +116,32 @@ index f968948..f5fb3da 100644
              const sp<Fence>& acquireFence,
              const sp<GraphicBuffer>& target, ui::Dataspace dataspace);
 diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
-index 25cb589..92841a9 100644
+index 25cb589..05a35fc 100644
 --- a/services/surfaceflinger/SurfaceFlinger.cpp
 +++ b/services/surfaceflinger/SurfaceFlinger.cpp
-@@ -2975,7 +2975,7 @@ void SurfaceFlinger::doDisplayComposition(
+@@ -288,9 +288,19 @@ SurfaceFlinger::SurfaceFlinger() : SurfaceFlinger(SkipInitialization) {
+         case V1_1::DisplayOrientation::ORIENTATION_270:
+             mPrimaryDisplayOrientation = DisplayState::eOrientation270;
+             break;
+-        default:
+-            mPrimaryDisplayOrientation = DisplayState::eOrientationDefault;
++        default: {
++            int hwRot = property_get_int32("ro.sf.hwrotation", 0);
++            if (hwRot == 90) {
++                mPrimaryDisplayOrientation = DisplayState::eOrientation90;
++            } else if (hwRot == 180) {
++                mPrimaryDisplayOrientation = DisplayState::eOrientation180;
++            } else if (hwRot == 270) {
++                mPrimaryDisplayOrientation = DisplayState::eOrientation270;
++            } else {
++                mPrimaryDisplayOrientation = DisplayState::eOrientationDefault;
++            }
+             break;
++        }
+     }
+     ALOGV("Primary Display Orientation is set to %2d.", mPrimaryDisplayOrientation);
+ 
+@@ -2975,7 +2985,7 @@ void SurfaceFlinger::doDisplayComposition(
      if (!doComposeSurfaces(displayDevice)) return;
  
      // swap buffers (presentation)

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eink_display_settings_title">Ajustes de pantalla E-Ink</string>
+    <string name="eink_display_settings_summary">Contraste, umbral de tramado y suspensión entre páginas</string>
+    <string name="eink_contrast_title">Contraste</string>
+    <string name="eink_contrast_summary">Ajustar la curva gamma de E-Ink</string>
+    <string name="eink_dither_title">Umbral de tramado</string>
+    <string name="eink_dither_summary">Ajustar el umbral de blancos de E-Ink</string>
+    <string name="eink_reset_title">Restablecer valores predeterminados</string>
+    <string name="eink_reset_summary">Restaurar los valores de fábrica de contraste y tramado</string>
+    <string name="between_page_suspend_title">Suspensión profunda entre páginas</string>
+    <string name="between_page_suspend_warning_title">La luz frontal permanece encendida en suspensión profunda</string>
+    <string name="between_page_suspend_warning_summary">Aviso: los LED de la luz frontal siguen encendidos durante la suspensión entre páginas y se apagan al vencer el tiempo de suspensión (salvo que la aplicación mantenga la pantalla encendida).</string>
+    <string name="between_page_suspend_delay_title">Retardo de suspensión entre páginas</string>
+    <string name="between_page_suspend_delay_dialog_title">Tiempo de inactividad antes de suspender (5–600 segundos)</string>
+    <string name="between_page_suspend_delay_summary">%d segundos</string>
+    <string name="between_page_suspend_apps_title">Aplicaciones de lectura adicionales</string>
+    <string name="between_page_suspend_apps_dialog_title">Seleccionar aplicaciones adicionales para suspensión entre páginas</string>
+    <string name="between_page_suspend_apps_summary_default">Lista integrada de lectores activa</string>
+    <string name="between_page_suspend_apps_summary_custom">Lista integrada + %d app(s) personalizada(s)</string>
+    <string name="navigation_bar_title">Barra de navegación</string>
+    <string name="navigation_bar_summary">Mostrar botones virtuales de Atrás, Inicio y Recientes</string>
+</resources>

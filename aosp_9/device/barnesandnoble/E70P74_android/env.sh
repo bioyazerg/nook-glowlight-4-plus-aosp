@@ -9,11 +9,13 @@ elif [ -d "$SCRIPT_TOP/prebuilts/python/linux-x86/2.7.5/bin" ]; then
     export PATH="$SCRIPT_TOP/prebuilts/python/linux-x86/2.7.5/bin:$PATH"
 fi
 
-export JAVA_HOME="$HOME/jdk8u402-b06"
-export PATH="$JAVA_HOME/bin:$PATH"
-export OUT_DIR=/home/yasser/grassdata/aosp9_tmp
+if [ -z "${JAVA_HOME:-}" ] && [ -d "/usr/lib/jvm/java-8-openjdk-amd64" ]; then
+    export JAVA_HOME="/usr/lib/jvm/java-8-openjdk-amd64"
+fi
+[ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH"
+
 export SKIP_ABI_CHECKS=true
-export _JAVA_OPTIONS="-Xmx22000m -XX:TieredStopAtLevel=1"
+export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx16g -XX:TieredStopAtLevel=1}"
 
 source build/envsetup.sh
 lunch aosp_E70P74_android-userdebug
@@ -21,4 +23,4 @@ lunch aosp_E70P74_android-userdebug
 alias build-aosp='setarch x86_64 -R make -j$(nproc) bootimage systemimage vendorimage'
 alias build-aosp-single='setarch x86_64 -R make -j1 bootimage systemimage vendorimage'
 
-echo "Entorno cargado -> Producto: $TARGET_PRODUCT | Dispositivo: $TARGET_DEVICE"
+echo "Loaded E70P74 AOSP environment -> Product: $TARGET_PRODUCT | Device: $TARGET_DEVICE"
