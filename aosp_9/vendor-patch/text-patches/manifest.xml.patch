@@ -1,25 +1,9 @@
 --- a/manifest.xml
 +++ b/manifest.xml
-@@ -1,41 +1,5 @@
- <manifest version="1.0" type="device">
--    <hal format="hidl">
--        <name>android.hardware.audio</name>
--        <transport>hwbinder</transport>
--        <version>2.0</version>
--        <interface>
--            <name>IDevicesFactory</name>
--            <instance>default</instance>
--        </interface>
--    </hal>
--    <hal format="hidl">
--        <name>android.hardware.audio.effect</name>
--        <transport>hwbinder</transport>
--        <version>2.0</version>
--        <interface>
--            <name>IEffectsFactory</name>
--            <instance>default</instance>
--        </interface>
--    </hal>
+@@ -18,25 +18,7 @@
+         </interface>
+     </hal>
+ 
 -    <hal format="hidl">
 -        <name>android.hardware.bluetooth</name>
 -        <transport>hwbinder</transport>
@@ -43,7 +27,7 @@
          <name>android.hardware.cas</name>
          <transport>hwbinder</transport>
          <version>1.0</version>
-@@ -196,7 +160,7 @@
+@@ -197,7 +179,7 @@
      <hal format="hidl">
          <name>android.hardware.wifi.supplicant</name>
          <transport>hwbinder</transport>
