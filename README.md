@@ -47,16 +47,6 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
       <sub><b>06 Recents</b></sub>
     </td>
   </tr>
-  <tr>
-    <td align="center" width="240">
-      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/07-notif.png">
-        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/07-notif.png" width="210" alt="07 Notif">
-      </a><br>
-      <sub><b>07 Notif</b></sub>
-    </td>
-    <td width="240"></td>
-    <td width="240"></td>
-  </tr>
 </table>
 <sub>Click any screenshot to open it full-size in GitHub's image viewer.</sub>
 
