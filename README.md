@@ -2,6 +2,119 @@
 
 Device trees, framework/system patches, vendor deltas, and bootloader resources for building AOSP 8.1 (Oreo) and AOSP 9 (Pie) on the **Barnes & Noble NOOK Glowlight 4 Plus (`E70P74` / `E70P74_android`)**.
 
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="240">
+      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/01-launcher.png">
+        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/01-launcher.png" width="210" alt="01 Launcher">
+      </a><br>
+      <sub><b>01 Launcher</b></sub>
+    </td>
+    <td align="center" width="240">
+      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/02-koreader.png">
+        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/02-koreader.png" width="210" alt="02 Koreader">
+      </a><br>
+      <sub><b>02 Koreader</b></sub>
+    </td>
+    <td align="center" width="240">
+      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/03-phykeys.png">
+        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/03-phykeys.png" width="210" alt="03 Phykeys">
+      </a><br>
+      <sub><b>03 Phykeys</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="240">
+      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/04-display.png">
+        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/04-display.png" width="210" alt="04 Display">
+      </a><br>
+      <sub><b>04 Display</b></sub>
+    </td>
+    <td align="center" width="240">
+      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/05-about.png">
+        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/05-about.png" width="210" alt="05 About">
+      </a><br>
+      <sub><b>05 About</b></sub>
+    </td>
+    <td align="center" width="240">
+      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/06-recents.png">
+        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/06-recents.png" width="210" alt="06 Recents">
+      </a><br>
+      <sub><b>06 Recents</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="240">
+      <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/07-notif.png">
+        <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/07-notif.png" width="210" alt="07 Notif">
+      </a><br>
+      <sub><b>07 Notif</b></sub>
+    </td>
+    <td width="240"></td>
+    <td width="240"></td>
+  </tr>
+</table>
+<sub>Click any screenshot to open it full-size in GitHub's image viewer.</sub>
+
+---
+
+## Pre-built Release & Flashing (`v1.0-pie`)
+
+Download `boot.img`, `system.img`, `vendor.img`, and `SHA256SUMS.txt` from the **[`v1.0-pie` GitHub Release](https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/releases/tag/v1.0-pie)**:
+- E-Ink dirty-region and waveform rendering fixes (`disp.ko` and `hwcomposer.virgo.so`)
+- Android 9 Treble/HIDL compatibility (`audio@2.0`, `audio.effect@2.0`, `keymaster@3.0`, `media.omx@1.0`, `wifi.supplicant@1.1`)
+- RTL8723DS Wi-Fi power-saving parameters and Deep Doze support
+- Hardware page-turn button mapping (`HardwareKeyMapper`) and `"n"` capacitive Home button wakeup
+
+### Option A: Flashing via `fastboot` (Recommended)
+`system.img` and `vendor.img` are packaged as **Android sparse images**; `boot.img` is a raw Android boot image:
+```bash
+fastboot flash boot boot.img
+fastboot flash system system.img
+fastboot flash vendor vendor.img
+# First-time install from stock Barnes & Noble Oreo (formats /data as f2fs):
+fastboot -w
+fastboot reboot
+```
+
+### Option B: Flashing via TWRP Recovery
+Compatible with [TWRP for `E70P74_android`](https://github.com/bioyazerg/android_device_barnesandnoble_E70P74_android), which exposes **Boot**, **System Image**, and **Vendor Image** (`flashimg=1`) in `recovery.fstab`.
+
+> **Warning:** `system.img` and `vendor.img` are **Android sparse images**. Flash them through TWRP's **Install Image** menu or unpack them with `simg2img`—never write sparse images directly to `/dev/block/by-name/*` with `dd`.
+
+1. Boot into TWRP and copy `boot.img`, `system.img`, and `vendor.img` to internal storage (`/sdcard`, which maps to `/data/media` in TWRP) or a USB OTG drive.
+2. **Flash images via TWRP GUI:**
+   - Tap **Install → Install Image** (bottom-right button).
+   - Select `boot.img` → choose **Boot** → swipe to flash.
+   - Select `system.img` → choose **System Image** → swipe to flash.
+   - Select `vendor.img` → choose **Vendor Image** → swipe to flash.
+3. **Wipe partitions:**
+   - **First-time install from stock Barnes & Noble Oreo:** Tap **Wipe → Format Data**, type `yes`, and confirm (formats `/dev/block/by-name/UDISK` with `mkfs.f2fs`; do this *after* Step 2 because it wipes `/sdcard`).
+   - **Updating from a previous AOSP 9 build:** Tap **Wipe → Advanced Wipe**, check **Cache**, and swipe to wipe.
+4. Tap **Reboot → System**.
+
+#### TWRP ADB Shell Alternative (No `/sdcard` Copy Needed)
+```bash
+adb push boot.img system.img vendor.img /tmp/
+adb shell "dd if=/tmp/boot.img of=/dev/block/by-name/boot bs=4M && \
+           simg2img /tmp/system.img /dev/block/by-name/system && \
+           simg2img /tmp/vendor.img /dev/block/by-name/vendor && sync"
+```
+Then format `/data` (if migrating from stock Oreo) or wipe **Cache** in TWRP and reboot to System.
+
+### SHA-256 Checksums
+```text
+6a40fdf4b1b7cc779b50498117ac68cfd2196a8e8c1e2aeac3a02255737fc21c  boot.img
+775bfa0fdd049a444bcc471fedf6995f6852ac1430d134fa1cbad84ffcb03e05  system.img
+f9b5a046439d44a5ec576669d7e6276bd9d92d23ea433638c398cc80db8530e3  vendor.img
+```
+
+---
+
 ## Hardware Overview
 
 | Component | Specification |
