@@ -28,6 +28,10 @@
 
 ## Kernel Waveform Override (`disp.ko` via `init.E70P74_android.rc`)
 - **Target path:** `/system/etc/init/init.E70P74_android.rc` (`0644`, `root:root`, `u:object_r:system_file:s0`)
-- **Boot properties (`on property:sys.boot_completed=1`):**
-  - `write /sys/class/disp/disp/waveform/force_region_update 1` (clips `Client`-composed frames to software-calculated dirty bounding boxes)
-  - `write /sys/class/disp/disp/waveform/force_update_mode 420` (overrides 4+ layer `GC16` `0x200004` with regional `GL16` `0x200420`)
+- **Boot properties (`on post-fs-data`, runs after `late-fs` `wait_mode 1` and before boot animation to avoid a ~15 s `boot_completed` drain stall):**
+  - `write /sys/class/disp/disp/waveform/wait_mode 0` (disables synchronous blocking in `disp.ko`)
+  - `write /sys/class/disp/disp/waveform/soft_calc_region 0` (disables CPU pixel-diff region calculation stall)
+  - `write /sys/class/disp/disp/waveform/force_region_update 0` (pass-through to `hwcomposer.virgo.rc5.so`)
+  - `write /sys/class/disp/disp/waveform/force_update_mode 0` (restores native HWC selection: `GL16` for 1–3 layers and ghost-clearing `GC16` for 4+ layers; never force `408`/`GC4` as it is absent from `ED078KHAU2` `.awf` and wedges `disp.ko`)
+  - `write /sys/class/disp/disp/waveform/edma_hrtimer 6`
+- **Framework cursor patch (`Editor.java`):** Disables the 500 ms cursor blink timer (`shouldBlink() -> false`, `shouldRenderCursor() -> true`) so idle text fields do not saturate the E-Ink queue with ~413 ms `GL16` refreshes.

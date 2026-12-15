@@ -67,15 +67,6 @@ on property:sys.boot_completed=1
     write /sys/block/mmcblk0/queue/scheduler noop
     write /sys/block/mmcblk0/queue/read_ahead_kb 1024
     write /sys/block/mmcblk0/queue/iostats 0
-    # --- 3. Waveform settings for eink ---
-    write /sys/class/disp/disp/waveform/wait_mode 1
-    chown system system /sys/class/disp/disp/waveform/force_region_update
-    chmod 0664 /sys/class/disp/disp/waveform/force_region_update
-    write /sys/class/disp/disp/waveform/force_region_update 1
-    chown system system /sys/class/disp/disp/waveform/force_update_mode
-    chmod 0664 /sys/class/disp/disp/waveform/force_update_mode
-    write /sys/class/disp/disp/waveform/force_update_mode 420
-    write /sys/class/disp/disp/waveform/edma_hrtimer 6
     # --- 4. Capacitive Home button (MSP430) ---
     write /sys/bus/i2c/devices/2-0043/homepad_enable 1
     write /sys/bus/i2c/devices/2-0043/nkey_delay_count 0
@@ -85,4 +76,14 @@ on property:sys.boot_completed=1
     # --- 6. Unbinding unexistant external micro SD slot ---
     write /sys/bus/platform/drivers/sunxi-mmc/unbind sdc0
 
-
+on post-fs-data
+    # --- Waveform settings for eink (runs right after late-fs wait_mode=1, before bootanim) ---
+    write /sys/class/disp/disp/waveform/wait_mode 0
+    chown system system /sys/class/disp/disp/waveform/force_region_update
+    chmod 0664 /sys/class/disp/disp/waveform/force_region_update
+    write /sys/class/disp/disp/waveform/force_region_update 0
+    chown system system /sys/class/disp/disp/waveform/force_update_mode
+    chmod 0664 /sys/class/disp/disp/waveform/force_update_mode
+    write /sys/class/disp/disp/waveform/force_update_mode 0
+    write /sys/class/disp/disp/waveform/soft_calc_region 0
+    write /sys/class/disp/disp/waveform/edma_hrtimer 6

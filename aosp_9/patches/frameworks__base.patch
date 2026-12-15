@@ -183,6 +183,37 @@ index f9f5901a..ced00de1 100644
          update();
  
          final int count = canvas.save();
+diff --git a/core/java/android/widget/Editor.java b/core/java/android/widget/Editor.java
+index d07721a3..58a1f8b3 100644
+--- a/core/java/android/widget/Editor.java
++++ b/core/java/android/widget/Editor.java
+@@ -703,8 +703,7 @@ public class Editor {
+         if (mRenderCursorRegardlessTiming) {
+             return true;
+         }
+-        final long showCursorDelta = SystemClock.uptimeMillis() - mShowCursor;
+-        return showCursorDelta % (2 * BLINK) < BLINK;
++        return true;
+     }
+ 
+     void prepareCursorControllers() {
+@@ -2530,15 +2529,7 @@ public class Editor {
+      * @return True when the TextView isFocused and has a valid zero-length selection (cursor).
+      */
+     private boolean shouldBlink() {
+-        if (!isCursorVisible() || !mTextView.isFocused()) return false;
+-
+-        final int start = mTextView.getSelectionStart();
+-        if (start < 0) return false;
+-
+-        final int end = mTextView.getSelectionEnd();
+-        if (end < 0) return false;
+-
+-        return start == end;
++        return false;
+     }
+ 
+     void makeBlink() {
 diff --git a/core/java/android/widget/ProgressBar.java b/core/java/android/widget/ProgressBar.java
 index e7c3a473..71331079 100644
 --- a/core/java/android/widget/ProgressBar.java
