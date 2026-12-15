@@ -52,7 +52,7 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
 
 ---
 
-## Pre-built Release & Flashing (`v1.0-pie`)
+## Pre-built release and flashing instructions (`v1.0-pie`)
 
 Download `boot.img`, `system.img`, `vendor.img`, and `SHA256SUMS.txt` from the **[`v1.0-pie` GitHub Release](https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/releases/tag/v1.0-pie)**:
 - E-Ink dirty-region and waveform rendering fixes (`disp.ko` and `hwcomposer.virgo.so`)
