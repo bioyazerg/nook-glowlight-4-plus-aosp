@@ -18,13 +18,13 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/02-koreader.png">
         <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/02-koreader.png" width="210" alt="02 Koreader">
       </a><br>
-      <sub><b>02 Koreader</b></sub>
+      <sub><b>02 Koreader (Zen OS) </b></sub>
     </td>
     <td align="center" width="240">
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/03-phykeys.png">
         <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/03-phykeys.png" width="210" alt="03 Phykeys">
       </a><br>
-      <sub><b>03 Phykeys</b></sub>
+      <sub><b>03 Physical keys main activity</b></sub>
     </td>
   </tr>
   <tr>
@@ -32,7 +32,7 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/04-display.png">
         <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/04-display.png" width="210" alt="04 Display">
       </a><br>
-      <sub><b>04 Display</b></sub>
+      <sub><b>04 Display settings</b></sub>
     </td>
     <td align="center" width="240">
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/05-about.png">
@@ -44,7 +44,7 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/06-recents.png">
         <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/06-recents.png" width="210" alt="06 Recents">
       </a><br>
-      <sub><b>06 Recents</b></sub>
+      <sub><b>06 Recents view from Launcher3GO</b></sub>
     </td>
   </tr>
 </table>
