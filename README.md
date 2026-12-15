@@ -12,7 +12,7 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/01-launcher.png">
         <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/01-launcher.png" width="210" alt="01 Launcher">
       </a><br>
-      <sub><b>01 Launcher</b></sub>
+      <sub><b>01 Launcher (not stock, it is Minimo Launcher)</b></sub>
     </td>
     <td align="center" width="240">
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/02-koreader.png">
