@@ -1,10 +1,9 @@
-# NOOK GlowLight 4 Plus (`E70P74`) — Capacitive Home ("n") Button Architecture & Fix Notes
-
+# NOOK Glowlight 4 Plus (`E70P74`) — Capacitive home ("n") button architecture and fix notes
 This document records the complete hardware, kernel, bootloader/DTB, init, keylayout, and Android framework architecture governing the capacitive bezel **Home ("n") button** (`KEY 102` / `KEY_HOME`) on the Barnes & Noble NOOK GlowLight 4 Plus (`E70P74` / `E70P74_android`, Allwinner `sun8iw15p1`), along with all configurable parameters, applied defaults, modified files, and verification/recovery procedures.
 
 ---
 
-## 1. End-to-End Hardware & Software Signal Path
+## 1. End-to-End hardware and software signal path
 
 Unlike the four physical side page-turn switches, the front bezel **"n" button** is a **capacitive touch sensor** managed by a dedicated microcontroller before an interrupt ever reaches the Allwinner SoC:
 
@@ -30,7 +29,7 @@ Unlike the four physical side page-turn switches, the front bezel **"n" button**
 [Android Framework Action / com.ereader.keys]
 ```
 
-### Key Hardware Identifiers
+### Key hardware identifiers
 
 | Subsystem | Identifier / Address | Notes |
 | :--- | :--- | :--- |
@@ -54,27 +53,27 @@ For reference, all five keys registered under `soc@03000000:gpio-keys` (`/dev/in
 
 ---
 
-## 2. Root Causes of the Stock Button Failures
+## 2. Root causes of the stock button failures
 
 Three independent issues stacked together in the stock firmware:
 
 1. **300 ms Kernel DTB `debounce-interval` (`0x12c`):**
    - In the active Device Tree inside the Allwinner `sunxi-package` (TOC1) at eMMC sector `32800`, `soc@03000000/gpio-keys/home` defined `debounce-interval = <300>`.
    - Linux's `gpio_keys` driver schedules a `mod_timer()` on **every** edge transition on `IRQ 34`. Any tap shorter than `300 ms`—or any hold with capacitive edge ripple—restarted the 300 ms timer on each edge and was dropped completely before `gpio_keys` ever sampled `PL10`.
-2. **MSP430 Coprocessor Gating (`homepad_enable = 2`) & Hold Delay (`nkey_delay_count = 2`):**
+2. **MSP430 Coprocessor gating (`homepad_enable = 2`) and hold delay (`nkey_delay_count = 2`):**
    - At boot (`~2.91s`), the kernel driver calls `msp430_homepad_enable()` and calibrates the pad, but Nook's native JNI library (`libhomekey.so` -> `Java_ntx_power_PowerManagerEx_nativesetHomeKeyState`) subsequently writes `2` to `/sys/class/i2c-dev/i2c-2/device/2-0043/homepad_enable`, preventing the MSP430 from pulsing `PL10`.
    - Simultaneously, `nkey_delay_count` defaulted to `2`. Per `vendor/etc/init/hw/init.device.rc` (`# N-KEY debounce time ; 125ms for one scale`), `2 × 125 ms = 250 ms` of continuous contact was required inside the MSP430 before it would assert `PL10`, forcing hard, prolonged presses.
-3. **KeyLayout Filename Mismatch & Framework Bounce Sensitivity:**
+3. **KeyLayout filename mismatch and framework bounce sensitivity:**
    - Stock `/system/usr/keylayout/` contained `soc_03000000_gpio-keys.kl` (hyphen), whereas Android `EventHub` converts `@`, `:`, and `-` in `soc@03000000:gpio-keys` to underscores (`soc_03000000_gpio_keys.kl`). Because no matching `.kl` file existed, Android fell back to `Generic.kl`, translating Linux `key 102` into `MOVE_HOME` instead of `HOME`.
    - Without framework-level release-glitch filtering and post-release cooldown on `SCAN_CENTER` (`102`), capacitive bounce on finger lift could trigger duplicate actions, and `HardwareKeyMapper.isDetectModeBypass()` could mis-handle `hw_key_detect_mode` when a non-keymapper window was focused.
 
 ---
 
-## 3. Configurable Parameters & Applied Defaults
+## 3. Configurable parameters and new defaults
 
-### Master Configuration Summary
+### Configuration summary
 
-| Layer | Parameter / Path | Stock Value | Applied Default | Valid Values / Scale | Behavior & Notes |
+| Layer | Parameter / Path | Stock default | Applied default | Valid Values | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **MSP430 Sysfs** | `/sys/bus/i2c/devices/2-0043/homepad_enable` | `2` | **`1`** | `0` = off, `1` = enabled + recalibrate, `2` = gated by stock `libhomekey.so` | Must be `1` for MSP430 to pulse `PL10` (`IRQ 34`). Writing `1` triggers baseline recalibration. |
 | **MSP430 Sysfs** | `/sys/bus/i2c/devices/2-0043/nkey_delay_count` | `2` (`250 ms`) | **`0`** (`0 ms`) | Integer `0..N` (`125 ms` per unit) | Hardware hold delay inside MSP430 prior to asserting `PL10`. `0` gives immediate capacitive response. |
@@ -86,7 +85,7 @@ Three independent issues stacked together in the stock firmware:
 | **AOSP Framework** | `HardwareKeyMapper.defaultShortAction(102)` | `ACTION_HOME` | **`ACTION_HOME`** | Overridable via `Settings.Global` (`hw_key_102_short`) | Default short-tap action (`KEYCODE_HOME`). |
 | **AOSP Framework** | `HardwareKeyMapper.defaultLongAction(102)` | `ACTION_DISABLED` | **`ACTION_TOGGLE_FRONTLIGHT`** | Overridable via `Settings.Global` (`hw_key_102_long`) | Default long-press action (toggles frontlight; duration controlled by `hw_key_long_press_ms`). |
 
-### Detailed Notes on MSP430 Sysfs Controls (`/sys/bus/i2c/devices/2-0043/`)
+### Detailed notes on MSP430 sysfs controls (`/sys/bus/i2c/devices/2-0043/`)
 
 All three homepad controls live under `/sys/bus/i2c/devices/2-0043/` (canonical path `/sys/devices/platform/soc/twi2/i2c-2/2-0043/`):
 
@@ -105,7 +104,7 @@ All three homepad controls live under `/sys/bus/i2c/devices/2-0043/` (canonical 
 
 ---
 
-## 4. Binary Layout & Patched Files in `$WORKSPACE_DIR`
+## 4. Binary layout and patched files in `$WORKSPACE_DIR`
 
 ### A. Bootloader / Device Tree (`sunxi-package` TOC1)
 
@@ -123,26 +122,26 @@ The active Device Tree is **not** inside `boot.img`; it is embedded as `Item[4]`
   - Patched `update/u-boot.fex` `add_sum`: `0xb13a73b8` -> `0xb13a72a0`.
   - Patched live eMMC sector `32800` `add_sum`: `0x12278fb4` -> `0x12278e9c`.
 
-### B. Modified Files & Backups
+### B. Modified files and backups
 
-| Component | Patched File(s) | Stock Backup |
+| Component | Patched files | Stock backup |
 | :--- | :--- | :--- |
 | **Live eMMC TOC1 / DTB** | `/dev/block/mmcblk0` sectors `32800..34815` (`count=2016`) | `backups/emmc_toc1_sector32800.stock.bak` |
 | **Firmware Image TOC1** | `update/u-boot.fex` | `backups/u-boot.fex.stock.bak` |
-| **SuperR Kitchen KeyLayout** | `SuperRs-Kitchen_Linux-64_v1.2.1.5/superr_mod-gl4p/system/usr/keylayout/soc_03000000_gpio_keys.kl` | *(new file, mode `0644`)* |
-| **SuperR Kitchen Metadata** | `SuperRs-Kitchen_Linux-64_v1.2.1.5/superr_mod-gl4p/00_project_files/fs_config-system`<br>`SuperRs-Kitchen_Linux-64_v1.2.1.5/superr_mod-gl4p/00_project_files/file_contexts3-system` | `backups/superr_mod-gl4p/fs_config-system.bak`<br>`backups/superr_mod-gl4p/file_contexts3-system.bak` |
-| **SuperR Kitchen Init** | `SuperRs-Kitchen_Linux-64_v1.2.1.5/superr_mod-gl4p/vendor/etc/init/hw/init.device.rc` | `backups/superr_mod-gl4p/init.device.rc.bak` |
+| **Stock KeyLayout** | `/system/usr/keylayout/soc_03000000_gpio_keys.kl` | *(new file, mode `0644`)* |
+| **Stock metadata** | `00_project_files/fs_config-system`<br>`00_project_files/file_contexts3-system` | `fs_config-system.bak`<br>`backups/file_contexts3-system.bak` |
+| **Stock init** | `/vendor/etc/init/hw/init.device.rc` | `backups/superr_mod-gl4p/init.device.rc.bak` |
 | **AOSP 8.1 Source Tree** | `aosp_8.1/device/barnesandnoble/E70P74_android/keylayout/soc_03000000_gpio_keys.kl`<br>`aosp_8.1/device/barnesandnoble/E70P74_android/device.mk`<br>`aosp_8.1/device/barnesandnoble/E70P74_android/init.device.rc`<br>`aosp_8.1/frameworks/base/services/core/java/com/android/server/policy/HardwareKeyMapper.java` | Git working tree (`aosp_8.1/`) |
 | **AOSP 9 Source Tree** | `aosp_9/device/barnesandnoble/E70P74_android/keylayout/soc_03000000_gpio_keys.kl`<br>`aosp_9/device/barnesandnoble/E70P74_android/device.mk`<br>`aosp_9/device/barnesandnoble/E70P74_android/init.device.rc`<br>`aosp_9/frameworks/base/services/core/java/com/android/server/policy/HardwareKeyMapper.java` | Git working tree (`aosp_9/`) |
 
-> **Important Note When Flashing ROMs Built From `superr_mod-gl4p`:**
-> `superr_mod-gl4p` packs `system.img` and `vendor.img` (`permtype=set_metadata`, Android 8.1.0 SDK 27). Always preserve the patched `update/u-boot.fex` (or keep eMMC sector `32800` intact) when flashing, because the `20 ms` kernel DTB `debounce-interval` lives in `u-boot.fex` / sector `32800` rather than `system.img` or `boot.img`.
+> **Important note when flashing ROMs built stock firmware`:**
+> `Stock firmware` packs `system.img` and `vendor.img` (`permtype=set_metadata`, Android 8.1.0 SDK 27). Always preserve the patched `update/u-boot.fex` (or keep eMMC sector `32800` intact) when flashing, because the `20 ms` kernel DTB `debounce-interval` lives in `u-boot.fex` / sector `32800` rather than `system.img` or `boot.img`.
 
 ---
 
-## 5. Verification, Live Tuning & Recovery Commands
+## 5. Verification, live tuning and recovery commands
 
-### Verify Live Device State
+### Verify live device state
 
 ```sh
 # 1. Confirm live kernel DTB debounce-interval is 20 ms (prints 14000000 = 0x14 little-endian)
@@ -158,7 +157,7 @@ adb shell -t 'timeout -s INT 5 getevent -lt /dev/input/event3'
 adb shell 'grep "Home" /proc/interrupts'
 ```
 
-### Live Recalibration or Sensitivity Tuning (No Reboot Required)
+### Live recalibration or sensitivity tuning
 
 ```sh
 # Force MSP430 baseline recalibration (keep fingers away from bezel while running)
@@ -168,7 +167,7 @@ adb shell 'su 0 sh -c "echo 1 > /sys/bus/i2c/devices/2-0043/homepad_enable"'
 adb shell 'su 0 sh -c "echo 0 > /sys/bus/i2c/devices/2-0043/nkey_delay_count"'
 ```
 
-### Emergency Rollback of eMMC Sector `32800` (Stock DTB)
+### Emergency rollback of eMMC Sector `32800` (stock DTB)
 
 Android's toybox `dd` does **not** support `conv=fsync`; use standard `dd` followed by `sync`:
 
