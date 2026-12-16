@@ -9,7 +9,7 @@
   - **4+ layers (`Launcher3` 5-layer stack, dialogs, window transitions):** Full-screen `[normal mode]` using ghost-clearing `GC16_MODE` (`0x04`).
 
 ### Active Binary Patches (`stock` -> `rc6`)
-| Offset | Original Bytes | Patched Bytes | Effect |
+| Offset | Stock bytes | Patched bytes | Effect |
 | :--- | :--- | :--- | :--- |
 | `0x7f8a` | `012100bf` | `c0f30051` | Handles `INVALID_REGION` damage sentinels so `SurfaceView` layers stay on `Device` composition instead of falling back to `Client`. |
 | `0x882c` | `dcf8001041b9dcf8040028b9dcf8080010b9dcf80c00d0b1` | `9ce80f0008431043184305d109f1300cd9f830104ff00108` | Handles `INVALID_REGION` damage sentinels so `SurfaceView` layers stay on `Device` composition instead of falling back to `Client`. |
@@ -23,12 +23,12 @@
 
 *(Note: `0xde4e` remains at stock bytes `4ff0000b4ff000090026` so bit `0x400` is preserved and real dirty rectangles are passed to `disp.ko`.)*
 
-## Key Operational Rules
+## Operational rules
 - **Keep stock `assignLayersToPipe` (`0xb060`–`0xb44c`) untouched:** Required so 5-layer `Launcher3` scenes fall back to `Client` without pipe-exhaustion loops.
 - **Treble HWC restart order:** Always run `adb shell stop` -> `stop hwcomposer-2-1` -> `start hwcomposer-2-1` -> `adb shell start` (and confirm `/proc/$(pidof android.hardware.graphics.composer@2.1-service)/maps` does not show `(deleted)`).
 - **Physical buttons (`soc@03000000:gpio-keys`):** Mapped via `/system/usr/keylayout/soc_03000000_gpio_keys.kl` (`102=HOME`, `191`–`194` page-turn keys) and `HardwareKeyMapper.java` / `com.ereader.keys`.
 
-## Kernel Waveform Override (`disp.ko` via `init.E70P74_android.rc`)
+## Kernel waveform override (`disp.ko` via `init.E70P74_android.rc`)
 - **Target path:** `/system/etc/init/init.E70P74_android.rc` (`0644`, `root:root`, `u:object_r:system_file:s0`)
 - **Boot properties (`on post-fs-data`, runs after `late-fs` `wait_mode 1` and before boot animation to avoid a ~15 s `boot_completed` drain stall):**
   - `write /sys/class/disp/disp/waveform/wait_mode 0` (disables synchronous blocking in `disp.ko`)
