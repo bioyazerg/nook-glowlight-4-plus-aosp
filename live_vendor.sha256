@@ -458,7 +458,7 @@ abb8edf2ee64b9ecd7fa95fd61b5d37b03a6c7a8bb3389ce5e3eba4d8d7c1b48  ./lib/hw/audio
 15a5b2150e0af03abc7da2b525bdd18549211153ae4fc1a038d821ae07b2f61b  ./lib/hw/gatekeeper.virgo.so
 7331305a90811e4331a9d3f2ea1e4d4c013ce894d55548f6647ff16c51cd9b0e  ./lib/hw/gralloc.default.so
 9503cda55264adfc9bc4a80ad8c297285195390e8895f4f37f0829df127452a5  ./lib/hw/gralloc.virgo.so
-3abf7ba7b32aeb2f651af0f50d3848fe7e6d3939d4f266ac0056437ed6b76fc1  ./lib/hw/hwcomposer.virgo.so
+99d4e0e397cd2be7d8e07cda6f36b7b27fc783f6006ac3d0ee73417ecb6bfb81  ./lib/hw/hwcomposer.virgo.so
 845edd002fdf5eb7b8b20117742fe9538c70967b5f08edaaddc3ceaecdde0162  ./lib/hw/lights.virgo.so
 68ce55fb2eb986f0a6813aba6d776ac8531f1ace3d5737361bdcb6284a31b483  ./lib/hw/local_time.default.so
 08f19b6a9a87ae6d3cc33626c758fce1ec59d77f20db5212a36dd99bb4ce053c  ./lib/hw/memtrack.virgo.so
