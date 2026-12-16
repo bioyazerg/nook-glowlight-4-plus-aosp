@@ -37,10 +37,8 @@ on post-fs-data
     # [E70P74-AOSP] Capacitive Home ("n") pad sensitivity & zero firmware delay
     chown system system /sys/bus/i2c/devices/2-0043/homepad_enable
     chown system system /sys/bus/i2c/devices/2-0043/nkey_delay_count
-    chown system system /sys/bus/i2c/devices/2-0043/homepad_sensitivity
     write /sys/bus/i2c/devices/2-0043/homepad_enable 1
     write /sys/bus/i2c/devices/2-0043/nkey_delay_count 0
-    write /sys/bus/i2c/devices/2-0043/homepad_sensitivity 150
 
 
 
@@ -70,11 +68,20 @@ on property:sys.boot_completed=1
     # --- 4. Capacitive Home button (MSP430) ---
     write /sys/bus/i2c/devices/2-0043/homepad_enable 1
     write /sys/bus/i2c/devices/2-0043/nkey_delay_count 0
-    write /sys/bus/i2c/devices/2-0043/homepad_sensitivity 150
     # --- 5. Serialize device suspend/resume callbacks ---
     write /sys/power/pm_async 0
     # --- 6. Unbinding unexistant external micro SD slot ---
     write /sys/bus/platform/drivers/sunxi-mmc/unbind sdc0
+
+
+
+# [E70P74-AOSP] Stop unused daemons and disable background scanning
+on property:sys.boot_completed=1
+    stop cameraserver
+    stop vendor.camera-provider-2-4
+    stop ril-daemon
+    exec - system system -- /system/bin/settings put global wifi_scan_always_enabled 0
+    exec - system system -- /system/bin/settings put global ble_scan_always_enabled 0
 
 on post-fs-data
     # --- Waveform settings for eink (runs right after late-fs wait_mode=1, before bootanim) ---
