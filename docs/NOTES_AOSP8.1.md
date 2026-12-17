@@ -1,4 +1,4 @@
-# AOSP 8.1 Port Notes — NOOK GlowLight 4 Plus (`E70P74` / `BNRV1300`)
+# AOSP 8.1 Port Notes — NOOK Glowlight 4 Plus (`E70P74` / `BNRV1300`)
 
 **Workspace:** `$WORKSPACE_DIR`  
 **AOSP Source Tree:** `$WORKSPACE_DIR/aosp_8.1`  
