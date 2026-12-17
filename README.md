@@ -1,6 +1,6 @@
-# NOOK GlowLight 4 Plus (`E70P74`) — AOSP 8.1 & 9 Device Trees
+# NOOK Glowlight 4 Plus (`E70P74`) — AOSP 8.1 & 9 Device Trees
 
-Device trees, framework/system patches, vendor deltas, and bootloader resources for building AOSP 8.1 (Oreo) and AOSP 9 (Pie) on the **Barnes & Noble NOOK Glowlight 4 Plus (`E70P74` / `E70P74_android`)**.
+Device trees, framework/system patches, vendor deltas, and bootloader resources for building AOSP 8.1 (Oreo) and AOSP 9 (Pie) on the **Barnes & Noble NOOK Glowlight 4 Plus (`E70P74` / `virgo`)**.
 
 ---
 
@@ -71,7 +71,7 @@ fastboot -w
 fastboot reboot
 ```
 
-### Option B: Flashing via TWRP Recovery
+### Option B: Flashing via TWRP Recovery (still untested)
 Compatible with [TWRP for `E70P74_android`](https://github.com/bioyazerg/android_device_barnesandnoble_E70P74_android), which exposes **Boot**, **System Image**, and **Vendor Image** (`flashimg=1`) in `recovery.fstab`.
 
 > **Warning:** `system.img` and `vendor.img` are **Android sparse images**. Flash them through TWRP's **Install Image** menu or unpack them with `simg2img`—never write sparse images directly to `/dev/block/by-name/*` with `dd`.
