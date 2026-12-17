@@ -58,7 +58,7 @@ Download `boot.img`, `system.img`, `vendor.img`, and `SHA256SUMS.txt` from the *
 - E-Ink dirty-region and waveform rendering fixes (`disp.ko` and `hwcomposer.virgo.so`)
 - Android 9 Treble/HIDL compatibility (`audio@2.0`, `audio.effect@2.0`, `keymaster@3.0`, `media.omx@1.0`, `wifi.supplicant@1.1`)
 - RTL8723DS Wi-Fi power-saving parameters and Deep Doze support
-- Hardware page-turn button mapping (`HardwareKeyMapper`) and `"n"` capacitive Home button wakeup
+- Hardware page-turn button mapping (`HardwareKeyMapper`) and `"n"` capacitive Home button support
 
 ### Option A: Flashing via `fastboot` (Recommended)
 `system.img` and `vendor.img` are packaged as **Android sparse images**; `boot.img` is a raw Android boot image:

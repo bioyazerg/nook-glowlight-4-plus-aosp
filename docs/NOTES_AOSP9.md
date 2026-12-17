@@ -7,7 +7,7 @@
 * **System:** AOSP 9 (API 28, `ro.build.version.sdk=28`)
 * **Vendor:** Stock Android 8.x running in **VNDK-lite** mode (`ro.treble.enabled=true`, `ro.vndk.version` empty, `/system/etc/ld.config.vndk_lite.txt`, only `vndk-28` in `/system/lib/`).
 * **Key implication:** Because `/vendor` has no Android 8.x VNDK compatibility layer, stock `/vendor/bin/hw/*` HAL binaries link directly against AOSP 9's `/system/lib/` and fail with `CANNOT LINK` / missing symbol errors. Build the open-source AOSP 9 HAL wrappers from this tree and deploy them to `/vendor` while keeping `/system/lib/` consistent with `vndk-28`.
-* **Related notes:** See `NOTES_HWCOMPOSER.md` in this directory for display/hwcomposer (`hwcomposer.virgo.beta.so`) details.
+* **Related notes:** See `NOTES_HWCOMPOSER.md` in this directory for display/hwcomposer (`hwcomposer.virgo.rc6.so`) details.
 
 ---
 
