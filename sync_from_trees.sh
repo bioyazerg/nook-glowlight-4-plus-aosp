@@ -129,6 +129,12 @@ for dirpath, dirnames, _ in os.walk(root):
 INNER_PY_PATCHES_EOF
 }
 
+SAVED_TEXT_PATCHES="$(mktemp -d)"
+trap 'rm -rf "$SAVED_TEXT_PATCHES"' EXIT
+if [ -d "$DEST/aosp_9/vendor-patch/text-patches" ]; then
+  cp -a "$DEST/aosp_9/vendor-patch/text-patches/." "$SAVED_TEXT_PATCHES/"
+fi
+
 export_aosp9
 
 A9_SRC="$BASE/aosp_9"
@@ -279,32 +285,43 @@ chmod +x "$A9_OUT/extract-blobs.sh"
 
 # 7. Export clean text diffs + byte-offset binary patches against stock /vendor
 if [ -d "$STOCK_VENDOR" ] && [ -d "$DEV_SRC/vendor-patch/files" ]; then
-  python3 - "$STOCK_VENDOR" "$DEV_SRC/vendor-patch/files" "$A9_OUT/vendor-patch" << 'INNER_PY_VENDOR_EOF'
-import hashlib, json, subprocess, sys
+  python3 - "$STOCK_VENDOR" "$DEV_SRC/vendor-patch/files" "$A9_OUT/vendor-patch" "$SAVED_TEXT_PATCHES" << 'INNER_PY_VENDOR_EOF'
+import hashlib, json, shutil, subprocess, sys
 from pathlib import Path
 
 stock_v = Path(sys.argv[1])
 mod_v = Path(sys.argv[2])
 out_vp = Path(sys.argv[3])
+saved_tp = Path(sys.argv[4])
 
 text_files = [
-    "manifest.xml",
+    "build.prop",
     "etc/audio_mixer_paths.xml",
+    "etc/init/hw/init.device.rc",
+    "etc/wifi/wpa_supplicant_overlay.conf",
+    "manifest.xml",
     "usr/idc/cyttsp5_mt.idc",
 ]
+handled_patches = set()
 for rel in text_files:
     sf = stock_v / rel
     mf = mod_v / rel
     if sf.is_file() and mf.is_file():
+        pname = rel.replace("/", "__") + ".patch"
+        handled_patches.add(pname)
         res = subprocess.run(
             ["diff", "-u", f"--label=a/{rel}", f"--label=b/{rel}", str(sf), str(mf)],
             text=True,
             capture_output=True,
         )
         if res.stdout.strip():
-            pname = rel.replace("/", "__") + ".patch"
             (out_vp / "text-patches" / pname).write_text(res.stdout, encoding="utf-8")
             print(f"  [vendor-patch] Exported text-patches/{pname}")
+
+for old_patch in sorted(saved_tp.glob("*.patch")):
+    if old_patch.name not in handled_patches:
+        shutil.copy2(old_patch, out_vp / "text-patches" / old_patch.name)
+        print(f"  [vendor-patch] Preserved text-patches/{old_patch.name}")
 
 bin_files = [
     "modules/disp.ko",
@@ -449,6 +466,8 @@ echo "Applied E70P74 Pie vendor patch. Rebooting..."
 adb reboot
 INNER_APPLY_VENDOR_EOF
   chmod +x "$A9_OUT/vendor-patch/apply-vendor-patch.sh"
+else
+  cp -a "$SAVED_TEXT_PATCHES/." "$A9_OUT/vendor-patch/text-patches/"
 fi
 
 # 8. Automated host-path & credential leak check (ignoring DTB gpio-keys/home node)
