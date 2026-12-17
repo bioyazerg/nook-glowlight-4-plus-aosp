@@ -8,21 +8,21 @@
 
 ---
 
-## 1. Hardware & Stock Firmware Baseline
+## 1. Hardware and stock firmware baseline
 
 - **Product / Model:** `NOOK` / `BNRV1300` (`E70P74_android`)
 - **SoC / Platform:** Allwinner B300 / `sun8iw15p1` (`TARGET_BOARD_PLATFORM := virgo`, `TARGET_BOOTLOADER_BOARD_NAME := exdroid`)
 - **CPU Architecture:** 32-bit ARMv7-A NEON (`arm` / `armeabi-v7a` / `cortex-a7`)
 - **Display Panel:** 1872×1404 E-Ink (native landscape framebuffer; rotated 90° to 1404×1872 portrait, `320` dpi, `16` Hz default refresh)
 - **Stock Fingerprint:** `NOOK/E70P74_android/E70P74_android:8.1.0/b3b5739/8.1.7.120_user:user/release-keys`
-- **Treble / API Levels:**
+- **Treble / API levels:**
   - `PRODUCT_SHIPPING_API_LEVEL := 27` (Android 8.1.0, security patch `2018-07`)
   - `PRODUCT_FULL_TREBLE_OVERRIDE := true`
   - `PRODUCT_COMPATIBILITY_MATRIX_LEVEL_OVERRIDE := 26`
   - `/vendor/manifest.xml` sepolicy version: `27.0`
   - `/vendor/compatibility_matrix.xml` VNDK version: `0.0.0` (`ro.vndk.version` is unset on stock)
 
-### Boot Image Parameters (`mkbootimg`)
+### Boot image parameters (`mkbootimg`)
 - `BOARD_KERNEL_BASE := 0x40000000`
 - `BOARD_KERNEL_OFFSET := 0x00008000`
 - `BOARD_RAMDISK_OFFSET := 0x02000000`
