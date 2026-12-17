@@ -1,4 +1,4 @@
-# Nook Glowlight 4 Plus (E70P74 / Virgo) — AOSP 9 HWC and Input Notes
+# NOOK Glowlight 4 Plus (E70P74 / Virgo) — AOSP 9 HWC and Input Notes
 
 ## Current stable binary: `hwcomposer.virgo.rc6.so`
 - **Base binary:** Stock `hwcomposer.virgo.so` (106,240 bytes, `elf32-littlearm`, SHA-256 `b5d4ccaf3b2c54b1c277bfe42057e31d6f3ff4e3a5e1c833986d8a9d3f20587a`)
