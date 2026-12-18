@@ -1,4 +1,4 @@
-# NOOK Glowlight 4 Plus (`E70P74`) — AOSP 8.1 & 9 Device Trees
+# NOOK Glowlight 4 Plus (`E70P74`) — AOSP 8.1 and 9 device trees
 
 Device trees, framework/system patches, vendor deltas, and bootloader resources for building AOSP 8.1 (Oreo) and AOSP 9 (Pie) on the **Barnes & Noble NOOK Glowlight 4 Plus (`E70P74` / `virgo`)**.
 
@@ -12,7 +12,7 @@ Device trees, framework/system patches, vendor deltas, and bootloader resources 
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/01-launcher.png">
         <img src="https://raw.githubusercontent.com/bioyazerg/nook-glowlight-4-plus-aosp/main/docs/screenshots/01-launcher.png" width="210" alt="01 Launcher">
       </a><br>
-      <sub><b>01 Launcher (not stock, it is Minimo Launcher)</b></sub>
+      <sub><b>01 Minimo launcher (custom)</b></sub>
     </td>
     <td align="center" width="240">
       <a href="https://github.com/bioyazerg/nook-glowlight-4-plus-aosp/blob/main/docs/screenshots/02-koreader.png">
@@ -87,7 +87,7 @@ Compatible with [TWRP for `E70P74_android`](https://github.com/bioyazerg/android
    - **Updating from a previous AOSP 9 build:** Tap **Wipe → Advanced Wipe**, check **Cache**, and swipe to wipe.
 4. Tap **Reboot → System**.
 
-#### TWRP ADB Shell Alternative (No `/sdcard` Copy Needed)
+#### TWRP ADB shell alternative (no `/sdcard` copy)
 ```bash
 adb push boot.img system.img vendor.img /tmp/
 adb shell "dd if=/tmp/boot.img of=/dev/block/by-name/boot bs=4M && \
@@ -109,7 +109,7 @@ a4e6c3857b60064f530eeb02611596bf45c6c31144c1c73de030a0a73a74c9ca  vendor.img
 
 | Component | Specification |
 | :--- | :--- |
-| **Model** | Barnes & Noble NOOK GlowLight 4 Plus (`E70P74`) |
+| **Model** | Barnes & Noble NOOK Glowlight 4 Plus (`E70P74`) |
 | **SoC / Architecture** | Allwinner `sun8iw15p1` (B300), ARMv7 (`armeabi-v7a`) |
 | **Display** | 7.8" E-Ink Carta (`disp.ko` vendor kernel module) |
 | **Bootloader** | Allwinner `TOC1` (`u-boot.fex` at eMMC sector `32800`) |
@@ -133,16 +133,16 @@ a4e6c3857b60064f530eeb02611596bf45c6c31144c1c73de030a0a73a74c9ca  vendor.img
 
 ## Documentation
 
-* **[AOSP Patch Reference (`docs/PATCHES.md`)](docs/PATCHES.md)** — Detailed explanation of what each of the 6 `aosp_8.1` patches and 15 `aosp_9` patches modifies and fixes.
-* **[NOOK Hardware Button Notes (`docs/NOTES_NOOKBUTTON.md`)](docs/NOTES_NOOKBUTTON.md)** — Capacitive `SCAN_CENTER` (`102`) glitch filtering, cooldown timing, and `HardwareKeyMapper` details.
+* **[AOSP patch reference (`docs/PATCHES.md`)](docs/PATCHES.md)** — Detailed explanation of what each of the 6 `aosp_8.1` patches and 15 `aosp_9` patches modifies and fixes.
+* **[NOOK hardware button notes (`docs/NOTES_NOOKBUTTON.md`)](docs/NOTES_NOOKBUTTON.md)** — Capacitive `SCAN_CENTER` (`102`) glitch filtering, cooldown timing, and `HardwareKeyMapper` details.
 
-## Key Customizations
+## Key customizations
 
 * **E-Ink Browser (`EinkBro`):** Replaces the unmaintained AOSP `Browser2` test shell with `EinkBro` v16.7.1 (`armeabi-v7a`, ~3.8 MB) paired with system `webview`, `DownloadProvider`, and `DocumentsUI` for hardware page-turn navigation and reliable file downloads.
-* **Hardware Key & Capacitive Button Handling:** Framework-level debounce and key-mapping support in `frameworks/base`, complemented by a 20 ms `debounce-interval` patch in `u-boot.fex`.
-* **E-Ink Display & Vendor Delta:** Includes prebuilt kernel (`kernel`), patched E-Ink display driver (`disp.ko.patched`), and proprietary vendor blobs (`vendor-patch/`).
+* **Hardware key and capacitive button handling:** Framework-level debounce and key-mapping support in `frameworks/base`, complemented by a 20 ms `debounce-interval` patch in `u-boot.fex`.
+* **E-Ink display and vendor delta:** Includes prebuilt kernel (`kernel`), patched E-Ink display driver (`disp.ko.patched`), and proprietary vendor blobs (`vendor-patch/`).
 
-## Applying Patches & Building
+## Building instructions
 
 Set `AOSP_DIR` to your AOSP source root, `REPO_DIR` to your local clone of this repository, and `VER` to either `aosp_8.1` or `aosp_9`:
 
@@ -152,25 +152,25 @@ export REPO_DIR=/path/to/nook-glowlight-4-plus-aosp
 export VER=aosp_9   # or aosp_8.1
 ```
 
-### 1. Copy the Device Tree
+### 1. Copy the device tree
 
 ```sh
 mkdir -p "$AOSP_DIR/device/barnesandnoble"
 cp -r "$REPO_DIR/$VER/device/barnesandnoble/E70P74_android" "$AOSP_DIR/device/barnesandnoble/"
 ```
 
-### 2. Apply All Sub-Repository Patches
+### 2. Patch the source code
 
 Each filename in `$VER/patches/` encodes its target AOSP sub-repository by replacing `/` with `__` (for example, `frameworks__opt__net__wifi.patch` targets `frameworks/opt/net/wifi`). Run a dry-run check first, then apply all patches:
 
 ```sh
-# 1. Dry-run verification across all target repositories
+# a. Dry-run verification across all target repositories
 for p in "$REPO_DIR/$VER/patches/"*.patch; do
   rel="$(basename "$p" .patch | sed 's/__/\//g')"
   git -C "$AOSP_DIR/$rel" apply --check "$p" || exit 1
 done
 
-# 2. Apply all patches
+# b. Apply all patches
 for p in "$REPO_DIR/$VER/patches/"*.patch; do
   rel="$(basename "$p" .patch | sed 's/__/\//g')"
   echo "Applying $(basename "$p") -> $rel"
@@ -180,7 +180,7 @@ done
 
 *(If a sub-repository is not initialized as a Git repo, use `patch -d "$AOSP_DIR/$rel" -p1 --dry-run < "$p"` and `patch -d "$AOSP_DIR/$rel" -p1 < "$p"`.)*
 
-### 3. Cherry-Picking a Single File from a Patch
+### 3. Cherry-Picking a file from a patch (custom builds, be careful)
 
 To port a single file change (for example, `HardwareKeyMapper.java` from `frameworks__base.patch`) into another branch or ROM without applying the entire multi-file patch, filter with `git apply --include`:
 
