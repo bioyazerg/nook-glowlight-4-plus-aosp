@@ -1,3 +1,137 @@
+diff --git a/go/res/xml/device_profiles.xml b/go/res/xml/device_profiles.xml
+index 16d7e13..c46a969 100644
+--- a/go/res/xml/device_profiles.xml
++++ b/go/res/xml/device_profiles.xml
+@@ -21,13 +21,14 @@
+         launcher:name="Go Device"
+         launcher:minWidthDps="296"
+         launcher:minHeightDps="491.33"
+-        launcher:numRows="4"
+-        launcher:numColumns="4"
++        launcher:numRows="6"
++        launcher:numColumns="5"
+         launcher:numFolderRows="4"
+         launcher:numFolderColumns="4"
++        launcher:numHotseatIcons="5"
+         launcher:iconSize="60"
+         launcher:iconTextSize="14.0"
+-        launcher:defaultLayoutId="@xml/default_workspace_4x4"
++        launcher:defaultLayoutId="@xml/default_workspace_5x6"
+         />
+ 
+ </profiles>
+\ No newline at end of file
+diff --git a/res/values/styles.xml b/res/values/styles.xml
+index 07bd800..7e15109 100644
+--- a/res/values/styles.xml
++++ b/res/values/styles.xml
+@@ -28,9 +28,9 @@
+     </style>
+ 
+     <style name="BaseLauncherThemeWithCustomAttrs" parent="@style/BaseLauncherTheme">
+-        <item name="allAppsScrimColor">#EAFFFFFF</item>
+-        <item name="allAppsInterimScrimAlpha">46</item>
+-        <item name="allAppsNavBarScrimColor">#66FFFFFF</item>
++        <item name="allAppsScrimColor">#FFFFFFFF</item>
++        <item name="allAppsInterimScrimAlpha">255</item>
++        <item name="allAppsNavBarScrimColor">#FFFFFFFF</item>
+         <item name="popupColorPrimary">#FFF</item>
+         <item name="popupColorSecondary">#F5F5F5</item> <!-- Gray 100 -->
+         <item name="popupColorTertiary">#E0E0E0</item> <!-- Gray 300 -->
+@@ -48,7 +48,7 @@
+ 
+     <style name="LauncherTheme.DarkText" parent="@style/LauncherTheme">
+         <item name="workspaceTextColor">#FF212121</item>
+-        <item name="allAppsInterimScrimAlpha">128</item>
++        <item name="allAppsInterimScrimAlpha">255</item>
+         <item name="workspaceShadowColor">@android:color/transparent</item>
+         <item name="workspaceAmbientShadowColor">@android:color/transparent</item>
+         <item name="workspaceKeyShadowColor">@android:color/transparent</item>
+@@ -63,9 +63,9 @@
+         <item name="android:textColorHint">#A0FFFFFF</item>
+         <item name="android:colorControlHighlight">#A0FFFFFF</item>
+         <item name="android:colorPrimary">#FF212121</item>
+-        <item name="allAppsScrimColor">#EA212121</item>
+-        <item name="allAppsInterimScrimAlpha">102</item>
+-        <item name="allAppsNavBarScrimColor">#80000000</item>
++        <item name="allAppsScrimColor">#FF212121</item>
++        <item name="allAppsInterimScrimAlpha">255</item>
++        <item name="allAppsNavBarScrimColor">#FF000000</item>
+         <item name="popupColorPrimary">?android:attr/colorPrimary</item>
+         <item name="popupColorSecondary">#424242</item> <!-- Gray 800 -->
+         <item name="popupColorTertiary">#757575</item> <!-- Gray 600 -->
+@@ -74,7 +74,7 @@
+     </style>
+ 
+     <style name="LauncherTheme.Dark.DarkText" parent="@style/LauncherTheme.Dark">
+-        <item name="allAppsInterimScrimAlpha">25</item>
++        <item name="allAppsInterimScrimAlpha">255</item>
+         <item name="workspaceTextColor">#FF212121</item>
+         <item name="workspaceShadowColor">@android:color/transparent</item>
+         <item name="workspaceAmbientShadowColor">@android:color/transparent</item>
+diff --git a/res/xml/default_workspace_5x6.xml b/res/xml/default_workspace_5x6.xml
+index 8493c26..a01cd77 100644
+--- a/res/xml/default_workspace_5x6.xml
++++ b/res/xml/default_workspace_5x6.xml
+@@ -1,37 +1,29 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2012 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+ <favorites xmlns:launcher="http://schemas.android.com/apk/res-auto/com.android.launcher3">
+ 
+-    <!-- Hotseat -->
+-    <include launcher:workspace="@xml/dw_tablet_hotseat" />
++    <!-- Hotseat (5-slot portrait dock: Files, Physical Keys, EinkBro centered) -->
++    <favorite
++        launcher:packageName="com.android.documentsui"
++        launcher:className="com.android.documentsui.LauncherActivity"
++        launcher:container="-101"
++        launcher:screen="1"
++        launcher:x="1"
++        launcher:y="0" />
+ 
+-    <!-- Bottom row -->
+     <favorite
+-        launcher:screen="0"
+-        launcher:x="0"
+-        launcher:y="-1"
+-        launcher:uri="#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_CONTACTS;end" />
++        launcher:packageName="com.ereader.keys"
++        launcher:className="com.ereader.keys.MainActivity"
++        launcher:container="-101"
++        launcher:screen="2"
++        launcher:x="2"
++        launcher:y="0" />
+ 
+-    <resolve
+-        launcher:screen="0"
+-        launcher:x="-1"
+-        launcher:y="-1" >
+-        <favorite launcher:uri="#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_MARKET;end" />
+-        <favorite launcher:uri="market://details?id=com.android.launcher" />
+-    </resolve>
++    <favorite
++        launcher:packageName="info.plateaukao.einkbro"
++        launcher:className="info.plateaukao.einkbro.activity.BrowserActivity"
++        launcher:container="-101"
++        launcher:screen="3"
++        launcher:x="3"
++        launcher:y="0" />
+ 
+ </favorites>
 diff --git a/src/com/android/launcher3/InvariantDeviceProfile.java b/src/com/android/launcher3/InvariantDeviceProfile.java
 index f63cce5..6a48478 100644
 --- a/src/com/android/launcher3/InvariantDeviceProfile.java
