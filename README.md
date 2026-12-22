@@ -98,8 +98,8 @@ Then format `/data` (if migrating from stock Oreo) or wipe **Cache** in TWRP and
 
 ### SHA-256 Checksums
 ```text
-6a40fdf4b1b7cc779b50498117ac68cfd2196a8e8c1e2aeac3a02255737fc21c  boot.img
-69eec7486e528ea6594e085217cb31d327341af14d44f1075d3c99867f3334a7  system.img
+b74d9e062d34b0e6e6fb6389805f2479362c6dcbe0f1096145f11442ebe6ab8b  boot.img
+6e854dc6129347265ce2f2605b66de6277203312512f2b40b79e6f01bc011469  system.img
 a4e6c3857b60064f530eeb02611596bf45c6c31144c1c73de030a0a73a74c9ca  vendor.img
 ```
 
