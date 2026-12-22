@@ -31,7 +31,7 @@
 - `BOARD_KERNEL_PAGESIZE := 2048`
 - `BOARD_KERNEL_CMDLINE := selinux=1 androidboot.selinux=permissive buildvariant=userdebug panic=5 printk.devkmsg=on`
 
-### Kernel Modules & Hardware Peripherals
+### Kernel modules
 Loaded from `/vendor/modules`:
 - **`disp.ko`:** Allwinner E-Ink display controller driver. Hardcodes lookups for:
   - `/system/default.bin` (required — 6,900,384 bytes / 6.6 MiB e-ink waveform binary)
@@ -45,7 +45,7 @@ Loaded from `/vendor/modules`:
   - `LPageDown` (`gpio 361`): `0xc2` (`194`)
   - `PageDown` (`gpio 363`): `0xc1` (`193`)
 - **`8723ds.ko`:** Realtek RTL8723DS Wi-Fi & Bluetooth combo chip (`sdc1`, verified `svc wifi enable` -> `DeviceActiveState`).
-- **Frontlight & PMIC:**
+- **Frontlight and PMIC:**
   - `lm3630a_led` / `lm3630a_leda` / `lm3630a_ledb` (`twi0` addr `0x36`, chip rev `0x02`, `gpio 352`) dual-channel warm/cold frontlight driver (`brightness`, `color`, `max_brightness`, `max_color`).
   - `mxc_msp430.0` (`/sys/class/backlight/mxc_msp430.0`, `brightness` `0..100`).
   - `bd71828` PMIC (`bd71828-pwrkey`, `bd71828-rtc`).
@@ -53,7 +53,7 @@ Loaded from `/vendor/modules`:
 
 ---
 
-## 2. eMMC Partition Table (`mmcblk0` — 29.1 GiB) & `fstab`
+## 2. eMMC partition table (`mmcblk0` — 29.1 GiB) & `fstab`
 
 Total blocks: `30,560,256` (1 KiB blocks).
 
@@ -78,7 +78,7 @@ Total blocks: `30,560,256` (1 KiB blocks).
 
 ---
 
-## 3. Stock `/vendor` Treble HAL Inventory (`/vendor/manifest.xml`)
+## 3. Stock `/vendor` treble HAL inventory (`/vendor/manifest.xml`)
 
 All hardware HALs remain on stock `/vendor` (`hwbinder` unless noted):
 - `android.hardware.audio@2.0::IDevicesFactory/default`
@@ -97,45 +97,45 @@ All hardware HALs remain on stock `/vendor` (`hwbinder` unless noted):
 - `android.hardware.media.omx@1.0::{IOmx,IOmxStore}/default`
 - `android.hardware.memtrack@1.0::IMemtrack/default`
 - `android.hardware.power@1.0::IPower/default`
-- `android.hardware.radio@1.0::{IRadio,ISap}/slot1` & `android.hardware.radio.deprecated@1.0::IOemHook/slot1`
+- `android.hardware.radio@1.0::{IRadio,ISap}/slot1` and `android.hardware.radio.deprecated@1.0::IOemHook/slot1`
 - `android.hardware.sensors@1.0::ISensors/default`
 - `android.hardware.wifi@1.0::IWifi/default`
 - `android.hardware.wifi.supplicant@1.0::ISupplicant/default`
 
 ---
 
-## 4. Bring-Up Root Causes Identified & Fixes Applied
+## 4. Bring-up root causes identified / Fixes applied
 
-### 4.1 Stage-1 Mount Failure: Missing `/dev/block/by-name/*` Symlinks
+### 4.1 Stage-1 mount failure: missing `/dev/block/by-name/*` symlinks
 - **Symptom:** Early boot panicked in Stage 1 `init` and rebooted to TWRP:
   ```text
   [libfs_mgr]__mount(source=/dev/block/by-name/vendor,target=/vendor,type=ext4)=-1: No such file or directory
   init: Failed to mount '/vendor': No such file or directory
   ```
-- **Root Cause:** Standard AOSP 8.1 `DeviceHandler::GetBlockDeviceSymlinks()` only creates `/dev/block/platform/<soc>/<mmc>/by-name/<partition>`. Allwinner's device-tree `fstab` (`/proc/device-tree/firmware/android/fstab`), `/vendor/etc/fstab.sun8iw15p1`, and `/vendor/etc/init/hw/init.sun8iw15p1.rc` all reference `/dev/block/by-name/<partition>` directly.
+- **Root cause:** Standard AOSP 8.1 `DeviceHandler::GetBlockDeviceSymlinks()` only creates `/dev/block/platform/<soc>/<mmc>/by-name/<partition>`. Allwinner's device-tree `fstab` (`/proc/device-tree/firmware/android/fstab`), `/vendor/etc/fstab.sun8iw15p1`, and `/vendor/etc/init/hw/init.sun8iw15p1.rc` all reference `/dev/block/by-name/<partition>` directly.
 - **Fix (`system/core/init/devices.cpp`):** Added direct `/dev/block/by-name/<partition>` symlink generation inside `DeviceHandler::GetBlockDeviceSymlinks()` (keeping `links[0]` as the platform path so `FirstStageMountVBootV2` remains unaffected):
   ```cpp
   links.emplace_back(link_path + "/by-name/" + partition_name_sanitized);
   links.emplace_back("/dev/block/by-name/" + partition_name_sanitized);
   ```
 
-### 4.2 Post-Mortem `init` Panic Debugging via `/dev/block/by-name/misc`
+### 4.2 Post-mortem `init` panic debugging via `/dev/block/by-name/misc`
 - **Problem:** Without UART access, early `init` panics reboot straight into TWRP with no visible logs.
 - **Fix (`system/core/init/util.cpp`):** Patched `panic()` to dump the kernel ring buffer (`klog`) to `/dev/block/by-name/misc` at byte offset `4096` (`bs=4096 skip=1`) prior to rebooting into recovery.
-- **Retrieval Command (in TWRP or Android):**
+- **Retrieval command (in TWRP or Android):**
   ```bash
   adb shell "dd if=/dev/block/by-name/misc bs=4096 skip=1 count=32 2>/dev/null | tr -d '\000'" | tail -n 100
   ```
 
-### 4.3 Bionic Linker Namespace Isolation & Vendor HAL Dependencies (`ld.config.txt`)
+### 4.3 Bionic linker namespace isolation and vendor HAL dependencies (`ld.config.txt`)
 - **Root Cause:** With `BOARD_VNDK_VERSION := current`, AOSP 8.1 generates a strict `ld.config.txt` with `[vendor] namespace.default.isolated = true`, preventing stock `/vendor` HALs (`sunxihwc_eink`, Audio, Bluetooth, Sensors — built against unversioned VNDK `0.0.0`) from linking against `/system/lib/*.so` (`libskia.so`, `libeffectsconfig.so`, etc.).
 - **Fix:** Copied stock `/system/etc/ld.config.txt` into `device/barnesandnoble/E70P74_android/proprietary/ld.config.txt` (which sets `namespace.default.isolated = false` and permits cross-searching `/system/${LIB}` and `/vendor/${LIB}`) and installed it via `PRODUCT_COPY_FILES` in `device.mk`.
 
-### 4.4 E-Ink Waveform & Device Node Permissions
+### 4.4 E-Ink waveform
 - **Waveform (`system/default.bin`):** Pulled stock `/system/default.bin` (6.6 MiB) to `device/barnesandnoble/E70P74_android/proprietary/default.bin` and copied to `system/default.bin` in `device.mk`.
-- **`ueventd` Permissions (`ueventd.sun8iw15p1.rc`):** Added `/dev/graphics/* 0777 root graphics` (from factory ramdisk `ueventd.rc`) alongside `/dev/disp`, `/dev/mali`, `/dev/ion`, `/dev/cedar_dev`, `/dev/sunxi_mem`, `/dev/g2d`, `/dev/tee0`, `/dev/teepriv0`, and `/dev/input/*`.
+- **`ueventd` permissions (`ueventd.sun8iw15p1.rc`):** Added `/dev/graphics/* 0777 root graphics` (from factory ramdisk `ueventd.rc`) alongside `/dev/disp`, `/dev/mali`, `/dev/ion`, `/dev/cedar_dev`, `/dev/sunxi_mem`, `/dev/g2d`, `/dev/tee0`, `/dev/teepriv0`, and `/dev/input/*`.
 
-### 4.5 Zygote Crash: Missing `fonts.xml`, System Fonts & Hyphenation Data
+### 4.5 Zygote crash: missing `fonts.xml`, system fonts and hyphenation data
 - **Symptom:** Zygote aborted during `preloadClasses()` before `system_server` could start:
   ```text
   E Typeface: Error opening /system/etc/fonts.xml (No such file or directory)
@@ -145,12 +145,12 @@ All hardware HALs remain on stock `/vendor` (`hwbinder` unless noted):
 - **Root Cause:** `aosp_E70P74_android.mk` inherited `product/core.mk` instead of `product/generic_no_telephony.mk`, omitting `fonts.xml`, Roboto/Noto fonts, hyphenation patterns, `SystemUI`, and `WebView`.
 - **Fix (`device/barnesandnoble/E70P74_android/aosp_E70P74_android.mk`):** Changed base inheritance from `$(SRC_TARGET_DIR)/product/core.mk` to `$(SRC_TARGET_DIR)/product/generic_no_telephony.mk`.
 
-### 4.6 `PackageManagerService` Crash: Stock `/data` Signature Mismatch (`UDISK` / `mmcblk0p1`)
+### 4.6 `PackageManagerService` crash: stock `/data` signature mismatch (`UDISK` / `mmcblk0p1`)
 - **Symptom:** `system_server` crashed in `PackageManagerService.grantSignaturePermission()` with `NullPointerException` on `mPlatformPackage.mSignatures` because `framework-res.apk` failed to scan (`Signature mismatch for shared user: SharedUserSetting{... android.uid.system/1000}`).
 - **Root Cause:** Stock B&N `packages.xml` (signed with `release-keys`) remained on `/dev/block/by-name/UDISK` (`mmcblk0p1`). Earlier TWRP wipe attempts ran before TWRP finished mounting `UDISK` at `/data`, hitting TWRP's empty rootfs `/data`.
 - **Fix:** Verified `/dev/block/mmcblk0p1` was mounted at `/data` and wiped all top-level `/data` entries except `/data/media`, allowing AOSP `PackageManagerService` to generate a clean package database signed with `test-keys`.
 
-### 4.7 Base Display & Memory Tuning (`device.mk`)
+### 4.7 Base display and `device.mk`
 - E-Ink / SurfaceFlinger properties:
   - `ro.sf.lcd_density=320`, `ro.sf.rotation=90`, `ro.sf.hwrotation=90`
   - `debug.sf.no_hw_vsync=1`, `debug.sf.nobootanimation=1`, `ro.config.avoid_gfx_accel=true`
@@ -159,11 +159,11 @@ All hardware HALs remain on stock `/vendor` (`hwbinder` unless noted):
 
 ---
 
-## 5. Framework, E-Ink UI & Feature Customizations
+## 5. Framework, e-Ink UI and customizations
 
-### 5.1 Locked Portrait Orientation (`PhoneWindowManager`, `SettingsProvider`, `init.rc`)
-- **Root Causes of Landscape Boot:**
-  1. The panel framebuffer is physically `1872×1404` (landscape), and stock `/vendor/build.prop` sets `ro.sf.rotation=90` to achieve portrait (`Surface.ROTATION_90`). Vanilla AOSP 8.1 ignores `ro.sf.rotation`.
+### 5.1 Locked portrait orientation (`PhoneWindowManager`, `SettingsProvider`, `init.rc`)
+- **Root causes of landscape boot:**
+  1. The panel framebuffer is physically `landscape` (1872×1404), and stock `/vendor/build.prop` sets `ro.sf.rotation=90` to achieve portrait (`surface.ROTATION_90`). Vanilla AOSP 8.1 ignores `ro.sf.rotation`.
   2. Setting `config_supportAutoRotation=false` in `framework-res` caused `PhoneWindowManager.rotationForOrientationLw()` to bail out early (`preferredRotation = -1`) and ignore `USER_ROTATION_LOCKED` / `user_rotation`.
   3. Dirty-flashing `system.img` over an existing `/data` partition left `user_rotation=0` in `settings_system.xml` (and Android 8.1 `cmd settings` has no `delete` subcommand), causing `updateSettings()` to overwrite `mUserRotation` back to `0` during boot.
 - **Fixes Applied:**
@@ -175,33 +175,33 @@ All hardware HALs remain on stock `/vendor` (`hwbinder` unless noted):
   - **`frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java` & Overlay:** Seeded `Settings.System.USER_ROTATION = 1` for fresh `/data` wipes and set `def_accelerometer_rotation=false` in `overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml`.
   - **`device/barnesandnoble/E70P74_android/init.E70P74_android.rc`:** Added `on property:sys.boot_completed=1` actions to enforce `settings put system accelerometer_rotation 0` and `settings put system user_rotation 1`.
 
-### 5.2 Static E-Ink UI Stripping & Flat Icon-Grid Recents
-- **Shadows, Scrims & Task Snapshots:**
+### 5.2 Static e-Ink UI stripping and plain recents grid
+- **Shadows, scrims:**
   - Disabled GPU elevation shadows in `ThreadedRenderer`, disabled translucent decor scrims (`config_enableTranslucentDecor=false` in `overlay/frameworks/base/core/res/res/values/config_eink.xml`), and disabled system task snapshots.
-- **Instant Flat Touch Highlight (`RippleDrawable.java`):**
+- **Instant flat touch highlight (`RippleDrawable.java`):**
   - Short-circuited `tryRippleEnter()` and `tryRippleExit()` in `frameworks/base/graphics/java/android/graphics/drawable/RippleDrawable.java` and replaced circular `RippleForeground` geometry in `drawBackgroundAndRipples()` with an instant rectangular highlight (`canvas.drawRect`).
-- **Disabled Curved Overscroll Bounce (`EdgeEffect.java`):**
+- **Disabled curved overscroll bounce (`EdgeEffect.java`):**
   - Short-circuited `onPull()`, `onAbsorb()`, and `draw()` in `frameworks/base/core/java/android/widget/EdgeEffect.java` to immediately return `STATE_IDLE` / `false`, eliminating parabolic overscroll curves across all `RecyclerView` and `ListView` menus.
-- **Zero Global Animator Scale (`ValueAnimator.java` & `SettingsProvider`):**
+- **Zero global animator scale (`ValueAnimator.java` & `SettingsProvider`):**
   - Defaulted `ValueAnimator.sDurationScale = 0.0f` in `frameworks/base/core/java/android/animation/ValueAnimator.java` so `Switch` toggles, dialogs, and layout transitions snap immediately without multi-frame animations.
   - Seeded `Settings.System.ANIMATOR_DURATION_SCALE` to `"0.0"` inside `DatabaseHelper.loadDefaultAnimationSettings()`, and declared `<add-resource type="string" name="def_enabled_input_methods" />` in `overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml` alongside `0%` window/transition scales.
-- **Flat Black-and-White Grid Recents (`GridTaskView.java`):**
+- **Plain B/W recents grid (`GridTaskView.java`):**
   - Replaced heavy card thumbnails and gradients in `frameworks/base/packages/SystemUI/src/com/android/systemui/recents/views/grid/GridTaskView.java` with a high-contrast tile (`Color.WHITE` fill, 2px `Color.BLACK` border, `0f` elevation/translationZ, `mThumbnailView` hidden).
   - Because `TaskView` extends `FixedSizeFrameLayout` (which marks `onLayout()` as `final`), tile child layout (centered 64dp app icon, bold 15sp black single-line title, black dismiss button) is driven via `View.OnLayoutChangeListener` registered inside `onFinishInflate()`.
 
-### 5.3 Physical Bezel/Page Button Remapping (`HardwareKeyMapper` + `HardwareKeys`)
+### 5.3 Physical bezel/page button remapping (`HardwareKeyMapper` + `HardwareKeys`)
 - **Framework Hook (`HardwareKeyMapper.java` + `PhoneWindowManager.java`):** Intercepts hardware scan codes (`191` / `0xbf` Upper-Left Page, `194` / `0xc2` Lower-Left Page, `192` / `0xc0` Upper-Right Page, `193` / `0xc1` Lower-Right Page, `102` / `0x66` Home) with configurable short-press and long-press actions persisted across reboots.
 - **Configuration App (`packages/apps/HardwareKeys`):** Built-in system settings app featuring sentence-case UI labels, short/long-press action selectors, and a live key-press tester that highlights the corresponding button card in real time.
 
-### 5.4 Boot Warning Suppression & Advanced Reboot Menu
-- **Build Mismatch Warning Suppression (`ActivityManagerService.java`):** Suppressed the AOSP "There's an internal problem with your device. Contact your manufacturer for details" dialog triggered when `system` (`test-keys`) and stock `vendor` (`release-keys`) build fingerprints differ.
-- **Advanced Reboot (`config_eink.xml` + `GlobalActionsDialog.java`):**
+### 5.4 Advanced Reboot Menu
+- **Build mismatch warning suppression (`ActivityManagerService.java`):** Suppressed the AOSP "There's an internal problem with your device. Contact your manufacturer for details" dialog triggered when `system` (`test-keys`) and stock `vendor` (`release-keys`) build fingerprints differ.
+- **Advanced reboot menu (`config_eink.xml` + `GlobalActionsDialog.java`):**
   - Added `"power"` and `"restart"` to `config_globalActionsList`.
   - Patched `RestartAction.onPress()` in `frameworks/base/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialog.java` to present a light high-contrast `AlertDialog` (`Theme_Material_Light_Dialog_Alert`, `TYPE_KEYGUARD_DIALOG`) offering **Reboot**, **Recovery**, and **Bootloader** via `PowerManager.reboot(reason)`.
 
-### 5.5 Amber Frontlight via Night Light (`NightDisplayService` + `PowerManagerService`)
+### 5.5 Amber frontlight via night light (`NightDisplayService` + `PowerManagerService`)
 - **Hardware Path:** Dual-channel warm/cold frontlight controller (`lm3630a_led`) exposes `/sys/class/backlight/lm3630a_led/color` (`0` = pure cold white, `10` = pure warm amber). Stock `/vendor/lib/hw/lights.virgo.so` wires `LightsManager.LIGHT_ID_NOTIFICATIONS` to `lm3630a_led/color` and expects raw integer values (`0..10`) via `Light.setColor(int)` (rejecting `setBrightness(int)` ARGB values as `> max_color`).
-- **Fixes Applied:**
+- **Fixes applied:**
   - Enabled `<bool name="config_nightDisplayAvailable">true</bool>` in `config_eink.xml`.
   - Added `setFrontlightBrightnessColor(int)` to `IPowerManager.aidl`, `PowerManager.java`, and `PowerManagerService.java` (forwarding `0..10` to `LIGHT_ID_NOTIFICATIONS` via `setColor()`).
   - Added `syncFrontlightWarmth()` in `NightDisplayService.java` to map Night Light color temperature (`minK..maxK`) onto `1..10` (or `0` when disabled) and persist `screen_brightness_color`.
@@ -232,9 +232,9 @@ All hardware HALs remain on stock `/vendor` (`hwbinder` unless noted):
 
 ---
 
-## 6. Device Tree & Modified Source Layout
+## 6. Device tree and modified source layout
 
-### Device Tree (`device/barnesandnoble/E70P74_android/`)
+### Device tree (`device/barnesandnoble/E70P74_android/`)
 ```text
 device/barnesandnoble/E70P74_android/
 ├── Android.mk
@@ -280,8 +280,7 @@ device/barnesandnoble/E70P74_android/
 
 ---
 
-## 7. Build, Incremental Testing, Flashing & Release Runbook
-
+## 7. Building
 ### 7.1 Full Build (`boot.img` & `system.img`)
 *(Note: Stock AOSP 8.1 defines `m` rather than `mka`, and `setarch x86_64 -R` disables ASLR for legacy AOSP 8.1 host tools/jack/ninja on modern Linux kernels.)*
 ```bash
@@ -297,7 +296,7 @@ cmp -s device/barnesandnoble/E70P74_android/proprietary/ld.config.txt \
 ls -lh out/target/product/E70P74_android/{boot.img,system.img,system/default.bin}
 ```
 
-### 7.2 Fast Incremental Framework & App Testing over ADB
+### 7.2 Fast incremental framework (also app testing) over ADB
 `E70P74_android` bundles `classes.dex` directly inside `services.jar` (no `out/target/product/E70P74_android/system/framework/oat/arm/` directory is emitted). When pushing updated framework JARs or system APKs over ADB on `userdebug`, restart the Android runtime via `stop && start`:
 ```bash
 cd $WORKSPACE_DIR/aosp_8.1
@@ -322,8 +321,8 @@ Verify between-page `mem` suspend cycles in `dmesg` (unplug USB during the idle 
 adb shell 'dmesg | grep -E "PM: suspend entry|PM: suspend exit" | tail -n 6'
 ```
 
-### 7.3 Flashing via Fastboot or TWRP
-**Option A — Fastboot (Bootloader mode):**
+### 7.3 Flashing via fastboot or TWRP
+**Option A — fastboot (bootloader mode):**
 ```bash
 OUT="$WORKSPACE_DIR/aosp_8.1/out/target/product/E70P74_android"
 adb reboot bootloader
