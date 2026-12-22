@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="wallpapers" translatable="false">
-        <item>default_wallpaper</item>
         <item>wp_01</item>
         <item>wp_02</item>
         <item>wp_03</item>
