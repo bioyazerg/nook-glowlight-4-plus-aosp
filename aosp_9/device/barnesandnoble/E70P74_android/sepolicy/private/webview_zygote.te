@@ -1,0 +1,2 @@
+# Allow writing to inherited zygote unix_dgram_socket
+allow webview_zygote zygote:unix_dgram_socket write;

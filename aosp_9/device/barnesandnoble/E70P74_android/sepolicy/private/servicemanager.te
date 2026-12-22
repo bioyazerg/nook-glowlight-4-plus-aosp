@@ -1,0 +1,2 @@
+# Stock Android 8.1 (27.0) vendor ships /vendor/etc/selinux/nonplat_service_contexts (0 bytes)
+allow servicemanager nonplat_service_contexts_file:file r_file_perms;

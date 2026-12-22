@@ -1,0 +1,1 @@
+genfscon sysfs /devices/platform/soc/twi2/i2c-2/2-004b/bd71828-rtc.3.auto/rtc u:object_r:sysfs_rtc:s0

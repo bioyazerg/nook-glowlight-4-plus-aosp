@@ -1,0 +1,2 @@
+# Intentionally keep Allwinner port 14035 debug TCP socket blocked under Enforcing
+dontaudit hal_audio_server self:tcp_socket { create setopt bind listen accept };

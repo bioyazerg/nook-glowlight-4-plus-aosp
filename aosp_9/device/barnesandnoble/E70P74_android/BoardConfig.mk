@@ -27,7 +27,7 @@ BOARD_RAMDISK_OFFSET := 0x02000000
 BOARD_SECOND_OFFSET := 0x00f00000
 BOARD_TAGS_OFFSET := 0x00000100
 BOARD_KERNEL_PAGESIZE := 2048
-BOARD_KERNEL_CMDLINE := selinux=1 androidboot.selinux=permissive buildvariant=userdebug panic=5 printk.devkmsg=on
+BOARD_KERNEL_CMDLINE := selinux=1 androidboot.selinux=enforcing buildvariant=userdebug panic=5 printk.devkmsg=on
 BOARD_MKBOOTIMG_ARGS := \
     --kernel_offset $(BOARD_KERNEL_OFFSET) \
     --ramdisk_offset $(BOARD_RAMDISK_OFFSET) \
