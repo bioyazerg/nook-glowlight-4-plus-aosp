@@ -1,5 +1,7 @@
 # NOOK Glowlight 4 Plus (`E70P74`) — AOSP 8.1 and 9 device trees
 
+**QUICK UPDATE:** AOSP 11 boots and I could bring the UI to work today (12/25/2026). I expect it to work on this in January, and hope the experience is at least good.
+
 Device trees, framework/system patches, vendor deltas, and bootloader resources for building AOSP 8.1 (Oreo) and AOSP 9 (Pie) on the **Barnes & Noble NOOK Glowlight 4 Plus (`E70P74` / `virgo`)**.
 
 ---
